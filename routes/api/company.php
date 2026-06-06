@@ -11,6 +11,7 @@ Route::controller(CompanyController::class)->group(function () {
     Route::get('/forms_info', 'getFormDependencies');
     Route::post('/company_request', 'storeCompanyRequest');
     Route::get('/company_ready', 'promoteReadyRequests');
+    Route::post('/event-request', 'storeEventRequest');
 
     // --- راوتات محمية (Protected Routes) ---
     Route::middleware('auth:sanctum')->group(function () {

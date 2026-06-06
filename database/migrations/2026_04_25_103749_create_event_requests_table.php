@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -16,8 +17,7 @@ return new class extends Migration
 
             $table->foreignId('slot_id')->constrained('event_slots')->onDelete('cascade');
             $table->foreignId('sector_id')->constrained('sectors');
-            $table->foreignId('hall_id')->constrained('halls')->nullable();
-
+            $table->foreignId('hall_id')->nullable()->constrained('halls')->onDelete('set null');
             $table->string('organizer_name');
             $table->string('organizer_email');
             $table->string('organizer_phone');
@@ -47,6 +47,9 @@ return new class extends Migration
             $table->index(['request_status', 'payment_status']); // لاستعلامات "المقبول ولم يدفع"
             $table->index(['sector_id', 'request_status']); // لفلترة القطاعات في لوحة التحكم
         });
+
+        DB::statement('CREATE UNIQUE INDEX unique_approved_slot ON event_requests (slot_id) WHERE request_status = \'approved\'');
+
     }
 
     /**
@@ -59,5 +62,7 @@ return new class extends Migration
             $table->dropIndex(['request_status', 'payment_status']);
             $table->dropIndex(['sector_id', 'request_status']);
         });
+        DB::statement('DROP INDEX unique_approved_slot');
+
     }
 };

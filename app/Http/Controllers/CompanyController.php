@@ -12,12 +12,14 @@ use App\Actions\Company\GetCompanyPromotionsAction;
 use App\Actions\Company\GetGlobalSettingsAction;
 use App\Actions\Company\PromoteApprovedRequestsAction;
 use App\Actions\Company\StoreCompanyRequestAction;
+use App\Actions\Company\StoreEventRequestAction;
 use App\Actions\Company\StorePromotionAction;
 use App\Actions\Company\UpdateCompanyProfileAction;
 use App\Actions\Company\UpdatePromotionAction;
 use App\Actions\Company\UploadMediaToS3Action;
 use App\Actions\Company\UpdateProductAction;
 use App\Http\Requests\Company\StoreCompanyRequest;
+use App\Http\Requests\Company\StoreEventRequest;
 use App\Http\Requests\Company\StoreProductRequest;
 use App\Http\Requests\Company\StorePromotionRequest;
 use App\Http\Requests\Company\UpdateCompanyProfileRequest;
@@ -425,6 +427,33 @@ class CompanyController extends Controller
                 'file'    => $e->getFile(),
                 'line'    => $e->getLine()
             ], 404);
+        }
+    }
+    ///////////////////////////////////events
+    /// function to store event request
+    public function storeEventRequest(StoreEventRequest $request, StoreEventRequestAction $action): JsonResponse
+    {
+        try {
+            $eventRequest = $action->execute(
+                $request->validated(),
+                $request->file('image')
+            );
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'تم استلام طلب تنظيم الفعالية بنجاح، جاري معالجة بياناتكم وسيصلكم بريد إلكتروني لتأكيد الحجز.',
+                'data'    => [
+                    'request'    => $eventRequest
+                ]
+            ], 201);
+
+        } catch (\Exception $e) {
+            Log::error("Event Request Handling Failed: " . $e->getMessage());
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage()
+            ], 422);
         }
     }
 }

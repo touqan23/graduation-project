@@ -17,3 +17,5 @@ Schedule::call(function () {
         }
     }
 })->weekly();
+
+Schedule::command('events:release-expired')->hourly();
