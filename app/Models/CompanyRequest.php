@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Translatable\HasTranslations;
 
 class CompanyRequest extends Model
@@ -17,6 +18,7 @@ class CompanyRequest extends Model
     protected $fillable = [
         'foreign_local',
         'company_name',
+        'company_id',
         'responsible_name',
         'job_title',
         'email',
@@ -79,7 +81,12 @@ class CompanyRequest extends Model
 
     public function company()
     {
-        return $this->hasOne(Company::class, 'company_request_id');
+        return $this->belongsTo(Company::class, 'company_id');
+    }
+
+    public function booth()
+    {
+        return $this->hasOne(Booth::class, 'company_request_id');
     }
 
     public function documents()

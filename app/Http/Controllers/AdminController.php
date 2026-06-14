@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Admin\GetCompanyRequestsAction;
+use App\Actions\Admin\ApproveEventRequestAction;
 use App\Actions\Admin\Halls\AttachSectorToHallAction;
+use App\Actions\Admin\Halls\AutoAssignBoothsAction;
 use App\Actions\Admin\Halls\CreateBoothAction;
 use App\Actions\Admin\Halls\CreateHallAction;
 use App\Actions\Admin\Halls\DeleteBoothAction;
@@ -11,19 +12,34 @@ use App\Actions\Admin\Halls\DeleteHallAction;
 use App\Actions\Admin\Halls\DetachSectorFromHallAction;
 use App\Actions\Admin\Halls\GetHallDetailsAction;
 use App\Actions\Admin\Halls\GetHallsAction;
+use App\Actions\Admin\Halls\NullBoothAction;
 use App\Actions\Admin\Halls\UpdateHallAction;
-use App\Actions\Admin\RequestsScreen\ApproveEventRequestAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\ActiveCompanyStatusAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\AssignBoothToCompanyAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\AssignHallToEventAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\CreateEventSlotAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\GetApprovedEventsTimelineAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompaniesAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompanyDetailsAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\GetSlotsTimelineAction;
+use App\Actions\Admin\joinedCompaniesAndEvents\GetSuitableBoothsAction;
 use App\Actions\Admin\RequestsScreen\GetCompanyRequestDetailAction;
+use App\Actions\Admin\RequestsScreen\GetCompanyRequestsAction;
 use App\Actions\Admin\RequestsScreen\GetEventRequestDetailsAction;
 use App\Actions\Admin\RequestsScreen\GetEventRequestsAction;
 use App\Actions\Admin\Sectors\CreateSectorAction;
 use App\Actions\Admin\Sectors\DeleteSectorAction;
 use App\Actions\Visitor\HomePage\GetSectorsAction;
-use App\Http\Requests\Admin\AddBoothRequest;
+use App\Http\Requests\Admin\BookTicketRequest;
+use App\Http\Requests\Admin\AddSlotRequest;
 use App\Http\Requests\Admin\OrderRequest;
 use App\Http\Requests\Admin\UpdateHallRequest;
+use App\Http\Resources\CompanyRequestResource;
+use App\Http\Resources\FailedAssignmentResource;
 use App\Http\Resources\SectorResource;
-use App\Models\Hall;
+use App\Models\Booth;
+use App\Models\Company;
+use App\Models\CompanyRequest;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -135,7 +151,7 @@ class AdminController extends Controller
         return $this->success($data, 'Hall Details fetched successfully');
     }
 
-    public function addHall(AddBoothRequest $request, CreateHallAction $action)
+    public function addHall(BookTicketRequest $request, CreateHallAction $action)
     {
         $hall = $action->execute($request->validated());
         return $this->success($hall, 'Hall added successfully');
@@ -174,7 +190,7 @@ class AdminController extends Controller
         return $this->success(null, 'sector unsigned successfully');
     }
 
-    public function addBooth(AddBoothRequest $request, CreateBoothAction $action)
+    public function addBooth(BookTicketRequest $request, CreateBoothAction $action)
     {
         $booth = $action->execute($request->validated());
         return $this->success($booth, 'Booth created successfully');
@@ -182,9 +198,84 @@ class AdminController extends Controller
 
     public function deleteBooth(int $id, DeleteBoothAction $action)
     {
-        $booth = $action->execute($id);
+        $action->execute($id);
         return $this->success(null, 'Booth deleted successfully');
     }
 
+    public function nullBooth(int $id, NullBoothAction $action)
+    {
+        $action->execute($id);
+        return $this->success(null, 'Booth being NULL successfully');
+    }
+
+    public function autoAssign(AutoAssignBoothsAction $action): JsonResponse
+    {
+        $results = $action->execute();
+        return $this->success($results, 'Auto assign done successfully');
+    }
+
+    ////////////////////////////////////////// joined companies
+
+    public function getJoinedCompanies(Request $request, GetJoinedCompaniesAction $action)
+    {
+        $companies = $action->execute($request->query('search'));
+        return $this->success($companies, 'Joined Companies Fetched successfully');
+    }
+
+    public function JoinedCompanyDetails(int $id, GetJoinedCompanyDetailsAction $action): JsonResponse
+    {
+        $companyDetails = $action->execute($id);
+        return $this->success($companyDetails, 'Joined Companies Details Fetched successfully');
+    }
+
+    public function ActiveStatus(Company $company, ActiveCompanyStatusAction $action): JsonResponse
+    {
+        $status = $action->execute($company);
+        return $this->success(null, $status ? 'The company has been successfully activated.' : 'The company was successfully shut down and its access was blocked.');
+    }
+
+    public function suitableBooths(CompanyRequest $company, GetSuitableBoothsAction $action): JsonResponse
+    {
+        $booths = $action->execute($company);
+        return $this->success($booths, 'Booths Fetched successfully');
+    }
+
+    public function assignBooth(Request $request, AssignBoothToCompanyAction $action): JsonResponse
+    {
+        $request->validate([
+            'booth_id' => 'required|exists:booths,id',
+            'company_id' => 'required|exists:companies,id',
+            'company_request_id' => 'required|exists:company_requests,id']);
+
+        $action->execute($request->booth_id, $request->company_id, $request->company_request_id);
+        return $this->success(null, 'Booth assigned successfully');
+
+    }
+
+    public function timeline(GetSlotsTimelineAction $action): JsonResponse
+    {
+        $timeline = $action->execute();
+        return $this->success($timeline, 'Events TimeLine fetched successfully');
+
+    }
+
+    public function assignHall(Request $request, AssignHallToEventAction $action): JsonResponse
+    {
+        $request->validate([
+            'event_id' => 'required|exists:event_requests,id',
+            'hall_id' => 'required|exists:halls,id'
+        ]);
+
+        $action->execute($request->event_id, $request->hall_id);
+        return $this->success(null, 'Hall assigned to event successfully');
+
+    }
+
+    public function addSlot(AddSlotRequest $request, CreateEventSlotAction $action): JsonResponse
+    {
+        $action->execute($request->validated());
+        return $this->success(null, 'Slot Created successfully');
+
+    }
 
 }

@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    // Requests Screen (companies & events)
     Route::get('company-requests','getCompanyRequests');
     Route::get('company-requests/{id}','getCompanyDetails');
     Route::get('event-requests','getEventRequests');
@@ -11,10 +13,12 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
 
     Route::post('approve-event-requests','approveEventRequest');
 
+    // Halls Screen
     Route::get('sectors','getSectors');
     Route::post('sectors/add','addSector');
     Route::get('sectors/{id}','deleteSector');
 
+    Route::get('halls/auto-assign','autoAssign');
     Route::get('halls','getHalls');
     Route::get('halls/{id}','getHallDetails');
     Route::post('halls/add','addHall');
@@ -25,4 +29,32 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
     Route::post('halls/detach-sector','detachSector');
     Route::post('halls/createBooth','addBooth');
     Route::get('halls/booth/{id}','deleteBooth');
+    Route::get('halls/booth/{id}/null','nullBooth');
+
+    //Joined Screen (companies & events)
+    Route::get('joined-companies','getJoinedCompanies');
+    Route::patch('joined-companies/{company}/active-status','ActiveStatus');
+    Route::get('joined-companies/{company}','JoinedCompanyDetails');
+    Route::get('joined-companies/{company}/booths','suitableBooths');
+    Route::post('assign-booth','assignBooth');
+
+    Route::get('timeline','timeline');
+    Route::post('assign-hall','assignHall');
+    Route::post('add-slot','addSlot');
+
 });
+
+    //tickets
+Route::controller(TicketController::class)->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+
+    Route::get('ticket/metrics','getMetrics');
+
+    Route::get('ticket/get-types','getTicketTypes');
+    Route::post('ticket/add-type','storeTicketType');
+    Route::post('ticket/update-type/{id}','updateTicketType');
+    Route::delete('ticket/delete-type/{id}','deleteTicketType');
+    Route::get('ticket/status-type/{id}','toggleTypeStatus');
+
+    Route::get('ticket/gate-code','generateGateCode');
+});
+

@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Actions\Admin;
+namespace App\Actions\Admin\RequestsScreen;
 
 use App\Http\Resources\CompanyRequestResource;
 use App\Models\CompanyRequest;
-use Illuminate\Support\Facades\Cache;
 
 class GetCompanyRequestsAction
 {

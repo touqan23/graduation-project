@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CheckCompanyActiveStatus;
 use App\Http\Middleware\SetAppLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SetAppLocale::class);
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'company.active' => CheckCompanyActiveStatus::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

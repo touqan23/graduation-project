@@ -24,6 +24,7 @@ return new class extends Migration
             $table->jsonb('address');
             $table->string('sector');
             $table->jsonb('company_description');
+            $table->foreignId('company_id')->nullable()->constrained('companies')->onDelete('restrict');
 
             // بيانات المساحة والبثوث
             $table->float('requested_area'); // المساحة بالمتر المربع

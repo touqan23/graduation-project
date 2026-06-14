@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Admin\RequestsScreen;
+namespace App\Actions\Admin;
 
 use App\Models\EventRequest;
 use App\Models\EventSlot;

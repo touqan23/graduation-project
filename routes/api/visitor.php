@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EventController;
+use App\Http\Controllers\TicketController;
 use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,12 @@ Route::controller(VisitorController::class)->group(function () {
 Route::controller(EventController::class)->group(function () {
     Route::get('events','eventsByDate');
     Route::get('events/{id}','eventDetails');
+});
+
+Route::controller(TicketController::class)->group(function () {
+    Route::get('tickets/types','getTypes');
+    Route::get('tickets/my-tickets','myTickets');
+    Route::post('tickets/book','book');
 });
 
 

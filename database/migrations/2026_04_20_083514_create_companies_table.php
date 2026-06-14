@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('companies', function (Blueprint $table) {
             $table->id();
             $table->foreignUuid('user_id')->constrained()->onDelete('cascade');
-            $table->foreignId('company_request_id')->constrained()->onDelete('restrict');
+            //$table->foreignId('company_request_id')->constrained()->onDelete('restrict');
             $table->jsonb('name');
             $table->string('logo')->nullable();
             $table->string('responsible_person');

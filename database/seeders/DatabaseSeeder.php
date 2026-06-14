@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
           WelcomePageSeeder::class,
           DataSeeder::class,
           EventSeeder::class,
+          TicketSeeder::class,
         ]);
     }
 }

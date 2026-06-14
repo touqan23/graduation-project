@@ -31,13 +31,9 @@ class Company extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function request(): BelongsTo
+    public function requests(): HasMany
     {
-        return $this->belongsTo(CompanyRequest::class, 'company_request_id');
-    }
-
-    public function sector(): BelongsTo {
-        return $this->belongsTo(Sector::class, 'sector_id');
+        return $this->hasMany(CompanyRequest::class, 'company_id');
     }
 
     // داخل موديل Company

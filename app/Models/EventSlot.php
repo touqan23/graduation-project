@@ -12,4 +12,9 @@ class EventSlot extends Model
         'end_time',
         'available'
     ];
+
+    public function event_requests()
+    {
+        return $this->hasMany(EventRequest::class, 'slot_id');
+    }
 }

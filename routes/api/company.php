@@ -14,7 +14,7 @@ Route::controller(CompanyController::class)->group(function () {
     Route::post('/event-request', 'storeEventRequest');
 
     // --- راوتات محمية (Protected Routes) ---
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'company.active'])->group(function () {
 
         // المنتجات (Products)
         Route::post('/store_product', 'storeProduct');

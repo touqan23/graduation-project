@@ -18,6 +18,7 @@ class GetHomePageDataAction
         $nextWeek = Carbon::today()->addDays(7)->toDateString();
 
         // 1. موقع المعرض (كاش طويل الأمد لأنها لا تتغير غالباً)
+        Cache::forget("home:address:{$lang}");
         $exhibitionAddress = Cache::remember("home:address:{$lang}", now()->addDays(1), function () {
             return ExhibitionProfile::select('address')->latest()->first();
         });

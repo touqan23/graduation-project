@@ -2,14 +2,13 @@
 
 namespace App\Actions\Visitor;
 
-use App\Actions\BaseAction;
 use App\Http\Resources\EventResource;
 use App\Mail\SupportMessageMail;
 use App\Models\ExhibitionProfile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 
-class SendSupportMessageAction extends BaseAction
+class SendSupportMessageAction
 {
     public function execute(string $email, string $subject, string $message)
     {

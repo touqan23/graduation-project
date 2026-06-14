@@ -16,6 +16,7 @@ class Booth extends Model
         'size_sqm',
         'available',
         'company_id',
+        'company_request_id',
         'sector_id',
         'hall_id'
     ];
@@ -31,11 +32,6 @@ class Booth extends Model
     {
         return $this->belongsTo(Hall::class);
     }
-
-    /*public function company(): HasOne
-    {
-        return $this->hasOne(Company::class);
-    }*/
 
     public function company(): BelongsTo
     {

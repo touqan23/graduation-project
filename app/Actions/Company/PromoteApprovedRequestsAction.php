@@ -48,7 +48,7 @@ class PromoteApprovedRequestsAction
                     // إنشاء الشركة الفكرية
                     $newCompany = Company::create([
                         'user_id'            => $user->id,
-                        'company_request_id' => $request->id,
+                        //'company_request_id' => $request->id,
                         'name'               => $request->getTranslations('company_name'),
                         'bio'                => $request->getTranslations('company_description'),
                         'nationality'        => $request->getTranslations('nationality'),
@@ -60,6 +60,8 @@ class PromoteApprovedRequestsAction
                         'booth_type'         => $request->setup_preference,
                         'is_active'          => true,
                     ]);
+
+                    $request->update(['company_id' => $newCompany->id]);
 
                     // ─── التعديل الجديد للوثائق والملفات ───────────────────────
                     // نقل تبعية الوثائق المرفوعة من "الطلب" إلى "الشركة" مباشرة

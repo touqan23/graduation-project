@@ -233,6 +233,7 @@ class DataSeeder extends Seeder
                     array_merge($boothData, [
                         'available'  => true,
                         'company_id' => null,
+                        'company_request_id' => null,
                         'hall_id' => null,
                         'created_at' => now(),
                         'updated_at' => now(),
@@ -402,6 +403,7 @@ class DataSeeder extends Seeder
                 'required_deposit'    => null,
                 'paid_amount'         => 0.00,
                 'payment_due_date'    => null,
+                'company_id'         => null,
             ],
         ];
 
@@ -611,7 +613,6 @@ class DataSeeder extends Seeder
                 Company::updateOrCreate(
                     ['user_id' => $user->id],
                     [
-                        'company_request_id' => $request->id,
                         'name'               => $data['name'],
                         'logo'               => $data['logo'],
                         'responsible_person' => $data['responsible_person'],

@@ -26,6 +26,7 @@ return new class extends Migration
             $table->foreignId('sector_id')->constrained('sectors')->onDelete('cascade');
             $table->foreignId('company_id')->nullable()->constrained('companies')->onDelete('set null');
             $table->foreignId('hall_id')->nullable()->constrained('halls')->onDelete('cascade');
+            $table->foreignId('company_request_id')->nullable()->constrained('company_requests')->onDelete('set null');
 
             $table->timestamps();
 
