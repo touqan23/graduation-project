@@ -12,6 +12,10 @@ Route::controller(CompanyController::class)->group(function () {
     Route::post('/company_request', 'storeCompanyRequest');
     Route::get('/company_ready', 'promoteReadyRequests');
     Route::post('/event-request', 'storeEventRequest');
+    Route::get('/sectors','getSectors');
+    Route::get('/timeline','timeline');
+
+
 
     // --- راوتات محمية (Protected Routes) ---
     Route::middleware(['auth:sanctum', 'company.active'])->group(function () {

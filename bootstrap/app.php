@@ -17,12 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php', // أضفنا سطر الأوامر
         health: '/up',
         then: function () {
-            // 1. راوتات صديقتك (Auth)
             Route::middleware('api')
                 ->prefix('api/auth')
                 ->group(base_path('routes/api/auth.php'));
 
-            // 2. راوتاتك الخاصة (Company)
             Route::middleware('api')
                 ->prefix('api/company')
                 ->group(base_path('routes/api/company.php'));
@@ -34,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('api')
                 ->prefix('api/admin')
                 ->group(base_path('routes/api/admin.php'));
+
+            Route::middleware('api')
+                ->prefix('api/gate')
+                ->group(base_path('routes/api/gate.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware) {

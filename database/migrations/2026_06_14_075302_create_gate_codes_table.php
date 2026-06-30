@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('gate_codes', function (Blueprint $table) {
             $table->id();
             $table->string('code', 10)->unique();
-            $table->date('valid_for_date'); // صالح ليوم محدد فقط
+            $table->date('valid_for_date')->index(); // صالح ليوم محدد فقط
             $table->time('starts_at'); // بداية ساعات المعرض
             $table->time('ends_at'); // نهاية ساعات المعرض
             $table->boolean('is_active')->default(true);

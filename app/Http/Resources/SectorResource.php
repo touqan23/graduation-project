@@ -10,14 +10,14 @@ class SectorResource extends JsonResource
     {
         return [
             'id'      => $this->id,
-            'name'    => $this->getTranslation('name','en', false) ?? $this->getTranslation('name', 'ar'),
-
+            'name' => $this->getTranslation('name', app()->getLocale(), false)
+                ?? $this->getTranslation('name', 'en'),
             'booths' => $this->whenLoaded('booths', function () {
                 $filteredBooths = ($this->pivot && $this->pivot->hall_id)
                     ? $this->booths->where('hall_id', $this->pivot->hall_id)
                     : $this->booths;
 
-                return BoothDetailsReesource::collection($filteredBooths);
+                return BoothDetailsResource::collection($filteredBooths);
             }),
         ];
     }

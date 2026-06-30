@@ -3,6 +3,7 @@
 namespace App\Actions\Admin\Halls;
 
 use App\Actions\General\TranslateTextAction;
+use App\Http\Resources\HallResource;
 use App\Models\Hall;
 use Illuminate\Notifications\Action;
 use Illuminate\Support\Facades\Cache;
@@ -26,6 +27,7 @@ class UpdateHallAction
         Cache::forget("admin:halls");
         Cache::forget("admin:hall:{$data['id']}");
 
-        return $hall;
+        //return $hall;
+        return HallResource::make($hall);
     }
 }

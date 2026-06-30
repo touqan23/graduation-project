@@ -11,11 +11,18 @@ class SetAppLocale
 {
     public function handle(Request $request, Closure $next)
     {
-        $locale = $request->header('Accept-Language', config('app.locale'));
+        /*$locale = $request->header('Accept-Language', config('app.locale'));
 
         if (in_array($locale, ['ar', 'en'])) {
             App::setLocale($locale);
         }
+
+        return $next($request);*/
+        $locale = $request->header('Accept-Language', 'en');
+
+        App::setLocale(
+            in_array($locale, ['ar', 'en']) ? $locale : 'en'
+        );
 
         return $next($request);
     }

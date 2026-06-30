@@ -74,36 +74,11 @@ class DataSeeder extends Seeder
             );
         }
 
-
         $halls = Hall::all()->mapWithKeys(function ($item) {
             return [$item->getTranslation('name', 'ar') => $item];
         });
 
 
-        /*$sectors = [
-            ['name' => ['ar' => 'الصناعات الغذائية', 'en' => 'Food Industries'], 'hall_id' => 1],
-            ['name' => ['ar' => 'الثقافة والفنون', 'en' => 'Culture & Arts'], 'hall_id' => 1],
-            ['name' => ['ar' => 'الحرف اليدوية', 'en' => 'Handicrafts'], 'hall_id' => 2],
-            ['name' => ['ar' => 'الصناعة والتقنية', 'en' => 'Industry & Technology'], 'hall_id' => 2],
-            ['name' => ['ar' => 'الأنشطة الرياضية', 'en' => 'Sports Activities'], 'hall_id' => 3],
-            ['name' => ['ar' => 'التعليم والبرامج', 'en' => 'Education & Programs'], 'hall_id' => 3],
-            ['name' => ['ar' => 'الصحة والجمال', 'en' => 'Health & Beauty'], 'hall_id' => 4],
-            ['name' => ['ar' => 'البناء والعقارات', 'en' => 'Construction & Real Estate'], 'hall_id' => 4],
-            ['name' => ['ar' => 'الطاقة المتجددة', 'en' => 'Renewable Energy'], 'hall_id' => 5],
-            ['name' => ['ar' => 'السيارات والمركبات', 'en' => 'Automobiles & Vehicles'], 'hall_id' => 5],
-            ['name' => ['ar' => 'الموضة والأزياء', 'en' => 'Fashion & Clothing'], 'hall_id' => 6],
-            ['name' => ['ar' => 'الإعلام والاتصالات', 'en' => 'Media & Communications'], 'hall_id' => 6],
-        ];
-
-        foreach ($sectors as $sector) {
-            Sector::firstOrCreate(
-                ['name->en' => $sector['name']['en']],
-                array_merge($sector, [
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ])
-            );
-        }*/
         $sectors = [
             ['name' => ['ar' => 'الصناعات الغذائية', 'en' => 'Food Industries'], 'hall_id' => 1],
             ['name' => ['ar' => 'الثقافة والفنون', 'en' => 'Culture & Arts'], 'hall_id' => 1],

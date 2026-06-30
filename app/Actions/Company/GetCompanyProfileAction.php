@@ -10,7 +10,10 @@ class GetCompanyProfileAction
     public function execute(): Company
     {
         return Company::where('user_id', Auth::id())
-            ->with('sector_relation')
+            ->with([
+                'sector_relation',
+                'user:id,name,email,phonenumber'
+            ])
             ->firstOrFail();
     }
 }

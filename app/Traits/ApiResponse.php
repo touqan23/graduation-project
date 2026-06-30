@@ -22,11 +22,11 @@ trait ApiResponse
 
     protected function error(string $message, int $status = 400, mixed $errors = null): JsonResponse
     {
-        return response()->json(array_filter([
-            'status'  => 'error',
+        return response()->json([
+            'status'  => 'DENIED',
             'message' => $message,
             'errors'  => $errors,
-        ], fn($v) => $v !== null), $status);
+        ], $status);
     }
 
     protected function failed(string $message = 'Failed'): JsonResponse
@@ -51,5 +51,15 @@ trait ApiResponse
     protected function tooManyRequests(string $message = 'Too many requests'): JsonResponse
     {
         return $this->error($message, 429);
+    }
+
+    protected function invalidToken(string $message = 'Invalid QR code'): JsonResponse
+    {
+        return $this->error($message, 404);
+    }
+
+    protected function usedQR(mixed $errors = null,string $message = 'Used QR code'): JsonResponse
+    {
+        return $this->error($message, 404, 'usedAt:'.$errors);
     }
 }

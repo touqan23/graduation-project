@@ -18,7 +18,6 @@ use App\Actions\Admin\joinedCompaniesAndEvents\ActiveCompanyStatusAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\AssignBoothToCompanyAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\AssignHallToEventAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\CreateEventSlotAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\GetApprovedEventsTimelineAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompaniesAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompanyDetailsAction;
 use App\Actions\Admin\joinedCompaniesAndEvents\GetSlotsTimelineAction;
@@ -30,12 +29,12 @@ use App\Actions\Admin\RequestsScreen\GetEventRequestsAction;
 use App\Actions\Admin\Sectors\CreateSectorAction;
 use App\Actions\Admin\Sectors\DeleteSectorAction;
 use App\Actions\Visitor\HomePage\GetSectorsAction;
-use App\Http\Requests\Admin\BookTicketRequest;
+use App\Http\Requests\Admin\AddBoothRequest;
+use App\Http\Requests\Admin\AddHallRequest;
 use App\Http\Requests\Admin\AddSlotRequest;
 use App\Http\Requests\Admin\OrderRequest;
 use App\Http\Requests\Admin\UpdateHallRequest;
 use App\Http\Resources\CompanyRequestResource;
-use App\Http\Resources\FailedAssignmentResource;
 use App\Http\Resources\SectorResource;
 use App\Models\Booth;
 use App\Models\Company;
@@ -151,7 +150,7 @@ class AdminController extends Controller
         return $this->success($data, 'Hall Details fetched successfully');
     }
 
-    public function addHall(BookTicketRequest $request, CreateHallAction $action)
+    public function addHall(AddHallRequest $request, CreateHallAction $action)
     {
         $hall = $action->execute($request->validated());
         return $this->success($hall, 'Hall added successfully');
@@ -190,7 +189,7 @@ class AdminController extends Controller
         return $this->success(null, 'sector unsigned successfully');
     }
 
-    public function addBooth(BookTicketRequest $request, CreateBoothAction $action)
+    public function addBooth(AddBoothRequest $request, CreateBoothAction $action)
     {
         $booth = $action->execute($request->validated());
         return $this->success($booth, 'Booth created successfully');

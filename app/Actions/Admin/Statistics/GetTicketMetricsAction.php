@@ -15,16 +15,16 @@ class GetTicketMetricsAction
 
             $totalRevenue = TicketOrder::where('payment_status', 'paid')->sum('total_amount');
 
-            $ticketsSoldToday = Ticket::whereHas('order', function ($query) {
+            $ticketsSoldToday = Ticket::whereHas('ticketOrder', function ($query) {
                 $query->where('payment_status', 'paid');
             })->whereDate('created_at', today())->count();
 
-            $totalTickets = Ticket::whereHas('order', function ($query) {
+            $totalTickets = Ticket::whereHas('ticketOrder', function ($query) {
                 $query->where('payment_status', 'paid');
             })->count();
 
             $percentageByType = Ticket::selectRaw('ticket_type_id, count(*) as count')
-                ->whereHas('order', function ($query) {
+                ->whereHas('ticketOrder', function ($query) {
                     $query->where('payment_status', 'paid');
                 })
                 ->with('ticketType:id,name') // Eager Loading
@@ -32,7 +32,7 @@ class GetTicketMetricsAction
                 ->get()
                 ->map(function ($item) use ($totalTickets) {
                     return [
-                        'type_name' => $item->ticketType->name,
+                        'type_name' => $item->ticketType->getTranslation('name', 'en'),
                         'percentage' => $totalTickets > 0 ? round(($item->count / $totalTickets) * 100, 2) : 0
                     ];
                 });

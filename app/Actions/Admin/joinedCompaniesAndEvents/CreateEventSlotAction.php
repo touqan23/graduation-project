@@ -32,7 +32,7 @@ class CreateEventSlotAction
         }
 
         // 2. إنشاء الـ Slot
-        $slot = EventSlot::create($data);
+        EventSlot::create($data);
 
         // 3. مسح كاش المخطط الزمني
         Cache::forget("admin:events_timeline:all");

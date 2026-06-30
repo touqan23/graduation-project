@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Actions\Company;
 
 use app\Actions\General\BaseAction;
@@ -7,18 +8,27 @@ use Illuminate\Support\Facades\Storage;
 
 class DeleteProductAction extends BaseAction
 {
-    public function execute(Product $product): bool
+    // غيرنا نوع الإرجاع المتوقع إلى Model أو mixed لأننا سنمرر الكائن للـ Log
+    public function execute(Product $product): mixed
     {
-         //عم اجيبهم مشان لما خزنهم باللوق ما يضرب المودل ايررور
         $productNameAr = $product->getTranslation('name', 'ar');
         $productNameEn = $product->getTranslation('name', 'en');
 
         return $this->executeAction(function () use ($product) {
+            // حذف الصور من S3
             foreach ($product->images as $image) {
                 Storage::disk('s3')->delete($image->image_path);
             }
+
+            // حذف علاقات الصور من قاعدة البيانات
             $product->images()->delete();
-            return $product->delete();
+
+            // تنفيذ الحذف الفعلي للمنتج
+            $product->delete();
+
+            // 🔥 السحر هنا: نُرجع كائن الـ product نفسه وليس true/false
+            // لكي يستطيع الـ BaseAction التقاطه كـ Model وتسجيل الـ subject_id والـ subject_type في جدول اللوق
+            return $product;
 
         }, [
             'ar' => "تم حذف المنتج: {$productNameAr}",

@@ -12,6 +12,7 @@ use App\Actions\Admin\Tickets\ToggleTicketTypeStatusAction;
 use App\Actions\Admin\Tickets\UpdateTicketTypeAction;
 use App\Actions\Admin\Tickets\CreateTicketTypeAction;
 use App\Actions\Admin\Tickets\GenerateDailyGateCodeAction;
+use App\Http\Requests\Admin\AddTicketTypeRequest;
 use App\Http\Requests\Admin\BookTicketRequest;
 use App\Http\Requests\Admin\UpdateTicketTypeRequest;
 use App\Traits\ApiResponse;
@@ -35,7 +36,7 @@ class TicketController extends Controller
         return $this->success($types, 'Ticket Types fetched successfully');
     }
 
-    public function storeTicketType(BookTicketRequest $request, CreateTicketTypeAction $action): JsonResponse
+    public function storeTicketType(AddTicketTypeRequest $request, CreateTicketTypeAction $action): JsonResponse
     {
         $ticketType = $action->execute($request->validated());
         return $this->success($ticketType, 'Ticket type created successfully');

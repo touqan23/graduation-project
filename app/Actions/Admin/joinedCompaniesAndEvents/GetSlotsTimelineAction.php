@@ -14,8 +14,8 @@ class GetSlotsTimelineAction
     public function execute(): array
     {
         $cacheKey = "admin:events_timeline:all";
-
-        return Cache::tags(['events_timeline'])->remember($cacheKey, now()->addDays(1), function () {
+        Cache::forget("admin:events_timeline:all");
+        return Cache::remember($cacheKey, now()->addDays(1), function () {
 
             // 1. جلب كل الأوقات (Slots) مع الطلبات الموافق عليها فقط
             $slots = EventSlot::query()

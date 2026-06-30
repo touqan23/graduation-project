@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\joinedCompaniesAndEvents\GetSlotsTimelineAction;
 use App\Actions\company\CreateProductAction;
 use App\Actions\Company\DeleteProductAction;
 use App\Actions\Company\DeletePromotionAction;
@@ -18,6 +19,7 @@ use App\Actions\Company\UpdateCompanyProfileAction;
 use App\Actions\Company\UpdatePromotionAction;
 use App\Actions\Company\UploadMediaToS3Action;
 use App\Actions\Company\UpdateProductAction;
+use App\Actions\Visitor\HomePage\GetSectorsAction;
 use App\Http\Requests\Company\StoreCompanyRequest;
 use App\Http\Requests\Company\StoreEventRequest;
 use App\Http\Requests\Company\StoreProductRequest;
@@ -27,9 +29,11 @@ use App\Http\Requests\Company\UpdateProductRequest;
 use App\Http\Requests\Company\UpdatePromotionRequest;
 use App\Http\Resources\ProductResource;
 use App\Http\Resources\PromotionResource;
+use App\Http\Resources\SectorResource;
 use App\Services\CompanyRequestService;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +42,7 @@ class CompanyController extends Controller
 {
 
     protected $requestService;
+    use ApiResponse;
 
     public function __construct(CompanyRequestService $requestService)
     {
@@ -455,5 +460,19 @@ class CompanyController extends Controller
                 'message' => $e->getMessage()
             ], 422);
         }
+    }
+////////////////////////توابع بدي اياهم للشركة مشان الفعاليات
+    public function getSectors(GetSectorsAction $action): JsonResponse
+    {
+        $lang = app()->getLocale();
+        $sectors = $action->execute($lang);
+        return $this->success(SectorResource::collection($sectors), 'Sectors fetched successfully');
+    }
+
+    public function timeline(GetSlotsTimelineAction $action): JsonResponse
+    {
+        $timeline = $action->execute();
+        return $this->success($timeline, 'Events TimeLine fetched successfully');
+
     }
 }
