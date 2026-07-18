@@ -20,6 +20,15 @@ class JoinedCompanyDetailResource extends JsonResource
                 'bio'                => $this->getTranslation('bio', 'en', false) ?? $this->getTranslation('bio', 'ar'),
                 'nationality'        => $this->getTranslation('nationality', 'en', false) ?? $this->getTranslation('nationality', 'ar'),
                 'address'            => $this->getTranslation('address', 'en', false) ?? $this->getTranslation('address', 'ar'),
+                'documents'          => $this->whenLoaded('documents', function () {
+                    return $this->documents->map(function ($document) {
+                        return [
+                            'id'        => $document->id,
+                            'file_type' => $document->file_type,
+                            'file_url'  => $document->file_path ? Storage::disk('s3')->url($document->file_path) : null,
+                        ];
+                    });
+                }),
                 'another_info'       => $this->whenLoaded('requests', function() {
                     $firstRequest = $this->requests->first();
                     if (! $firstRequest) return null;

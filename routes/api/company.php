@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\VisitorController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CompanyController;
 
@@ -14,6 +15,18 @@ Route::controller(CompanyController::class)->group(function () {
     Route::post('/event-request', 'storeEventRequest');
     Route::get('/sectors','getSectors');
     Route::get('/timeline','timeline');
+
+    ///////////////////////////////////////////////////////////// for update the company request (action_required status)
+    // جلب البيانات لكي يراها العميل قبل التعديل (GET)
+    Route::get('request/amendment', 'verifyURL')
+        ->name('api.company.request.amendment')
+        ->middleware('signed');
+
+    // إرسال التعديلات والملفات الجديدة (POST - with form-data)
+    Route::post('request/amendment','updateCompanyRequest')
+        ->middleware('signed');
+
+    //////////////////////////////////////////////////////////////
 
 
 
@@ -37,4 +50,6 @@ Route::controller(CompanyController::class)->group(function () {
         Route::delete('/delete_promotion/{id}', 'destroyPromotion');
         Route::get('/promotions', 'getPromotions');
     });
+
+    Route::post('/support-email', [VisitorController::class, 'SupportMessage']);
 });

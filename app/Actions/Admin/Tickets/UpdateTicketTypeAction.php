@@ -5,7 +5,7 @@ namespace App\Actions\Admin\Tickets;
 use App\Http\Resources\TicketTypeResource;
 use App\Models\TicketType;
 use Illuminate\Support\Facades\Cache;
-use App\Actions\General\TranslateTextAction;
+use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
 
 
 class UpdateTicketTypeAction

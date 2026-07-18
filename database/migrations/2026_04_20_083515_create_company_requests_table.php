@@ -44,7 +44,8 @@ return new class extends Migration
             $table->enum('request_status', [
                 'pending',
                 'approved',
-                'rejected'
+                'rejected',
+                'action_required'
             ])->default('pending');
 
             // حالة الدفع
@@ -59,6 +60,7 @@ return new class extends Migration
             $table->decimal('required_deposit', 10, 2)->nullable();
             $table->decimal('paid_amount', 10, 2)->default(0);
             $table->date('payment_due_date')->nullable();
+            $table->string('admin_notes')->nullable();
             $table->timestamps();
         });
     }

@@ -23,7 +23,7 @@ class EventRequest extends Model
         'Expected_attendance',
         'equipment_needed',
         'image',
-        'status',
+        'request_status',
         'is_special',
         'payment_due_date',
         'total_price',

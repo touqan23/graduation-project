@@ -29,7 +29,7 @@ return new class extends Migration
             $table->string('image')->nullable(); //مسار صورة الفعالية
             $table->boolean('is_special')->default(false);
 
-            $table->enum('request_status', ['pending', 'approved', 'rejected'
+            $table->enum('request_status', ['pending', 'approved', 'rejected', 'cancelled'
             ])->default('pending');
 
             // حالة الدفع

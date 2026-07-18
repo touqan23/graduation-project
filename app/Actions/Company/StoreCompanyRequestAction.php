@@ -3,6 +3,7 @@ namespace App\Actions\Company;
 
 use App\Actions\General\TranslateTextAction;
 use App\Jobs\Company\UploadCompanyDocuments;
+use App\Jobs\Notification\SendAdminNotificationJob;
 use App\Models\CompanyRequest;
 use App\Models\PricingTier;
 use Carbon\Carbon;
@@ -83,6 +84,14 @@ class StoreCompanyRequestAction
                 // للتجربة المباشرة ورؤية الأخطاء فوراً يمكنك استخدام dispatchSync مؤقتاً
                 UploadCompanyDocuments::dispatch($companyRequest, $tempFiles);
             }
+
+            $companyNameEn = $data['company_name']['en'] ?? ($data['company_name']['ar'] ?? 'A new company');
+            SendAdminNotificationJob::dispatch([
+                'title'  => 'New Company Request',
+                'body'   => "{$companyNameEn} has submitted a new joining request.",
+                'type'   => 'company_request',
+                'sender' => 'company',
+            ]);
 
             return $companyRequest;
         });

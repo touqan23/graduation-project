@@ -2,7 +2,7 @@
 
 namespace App\Actions\Company;
 
-use app\Actions\General\BaseAction;
+use App\Actions\Admin\RequestsScreen\General\BaseAction;
 use App\Models\Product;
 use Illuminate\Support\Facades\Storage;
 

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Admin\Sectors;
 
-use App\Actions\General\TranslateTextAction;
+use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
 use App\Models\Sector;
 use Illuminate\Support\Facades\Cache;
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Admin\joinedCompaniesAndEvents;
+namespace App\Actions\Admin\joinedCompanies;
 
 use App\Models\Company;
 use App\Http\Resources\JoinedCompanyDetailResource;
@@ -20,7 +20,8 @@ class GetJoinedCompanyDetailsAction
                 //->select('id', 'name', 'logo', 'responsible_person', 'is_active', 'sector_id','bio','nationality','address')
                 ->with([
                     'sector_relation:id,name',
-                    'requests',/* => function ($query) {
+                    'requests',
+                    'documents',/* => function ($query) {
                         $query->select('id', 'company_id', 'requested_area', 'setup_preference', 'request_status', 'payment_status', 'total_price', 'required_deposit', 'paid_amount', 'payment_due_date');
                     },*/
                     'requests.booth' => function ($query) {

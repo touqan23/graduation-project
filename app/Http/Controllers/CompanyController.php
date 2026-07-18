@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Admin\joinedCompaniesAndEvents\GetSlotsTimelineAction;
+use App\Actions\Admin\Events\GetSlotsTimelineAction;
+use App\Actions\Admin\RequestsScreen\SubmitCompanyAmendmentAction;
+use App\Actions\Admin\RequestsScreen\VerifyCompanyAmendmentAction;
 use App\Actions\company\CreateProductAction;
 use App\Actions\Company\DeleteProductAction;
 use App\Actions\Company\DeletePromotionAction;
@@ -25,8 +27,10 @@ use App\Http\Requests\Company\StoreEventRequest;
 use App\Http\Requests\Company\StoreProductRequest;
 use App\Http\Requests\Company\StorePromotionRequest;
 use App\Http\Requests\Company\UpdateCompanyProfileRequest;
+use App\Http\Requests\Company\UpdateCompanyRequest;
 use App\Http\Requests\Company\UpdateProductRequest;
 use App\Http\Requests\Company\UpdatePromotionRequest;
+use App\Http\Resources\CompanyProfileResource;
 use App\Http\Resources\ProductResource;
 use App\Http\Resources\PromotionResource;
 use App\Http\Resources\SectorResource;
@@ -406,31 +410,16 @@ class CompanyController extends Controller
         try {
             $company = $action->execute();
 
+            // تمرير الموديل للـ Resource ليتولى هو صياغة الـ JSON
             return response()->json([
                 'status' => 'success',
-                'data'   => [
-                    'id'                 => $company->id,
-                    'name'               => $company->name,
-                    'logo'               => $company->logo ? asset('storage/' . $company->logo) : null,
-                    'responsible_person' => $company->responsible_person,
-                    'sector'             => $company->sector,
-                    'sector_details'     => [
-                        'id'   => $company->sector_id,
-                        'name' => $company->sector_relation ? $company->sector_relation->name : null,                        ],
-                    'bio'                => $company->bio,
-                    'nationality'        => $company->nationality,
-                    'address'            => $company->address,
-                    'final_area'         => $company->final_area,
-                    'booth_type'         => $company->booth_type,
-                    'is_active'          => $company->is_active,
-                ]
+                'data'   => new CompanyProfileResource($company)
             ]);
+
         } catch (\Exception $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => $e->getMessage(), // سيظهر لكِ مثلاً ModelNotFoundException أو خطأ في الكود
-                'file'    => $e->getFile(),
-                'line'    => $e->getLine()
+                'message' => $e->getMessage()
             ], 404);
         }
     }
@@ -474,5 +463,42 @@ class CompanyController extends Controller
         $timeline = $action->execute();
         return $this->success($timeline, 'Events TimeLine fetched successfully');
 
+    }
+
+    ////////////////////////////////////////////////////////for update the company request (action_required status)
+
+    public function verifyURL(Request $request, VerifyCompanyAmendmentAction $action): JsonResponse
+    {
+        // الميدل وير 'signed' تكفل بالتحقق من صحة الرابط وانتهائه
+        $requestId = $request->query('request');
+        $companyRequest = $action->execute($requestId);
+        return $this->success($companyRequest, 'Request details fetched for amendment.');
+    }
+
+    /**
+     * حفظ التعديلات وإعادة الطلب للمراجعة
+     */
+    public function updateCompanyRequest(UpdateCompanyRequest $request, SubmitCompanyAmendmentAction $action): JsonResponse
+    {
+        try {
+            // استخراج مصفوفة الملفات إن وجدت (بنفس طريقة الـ Store)
+            $uploadedDocuments = $request->all()['documents'] ?? [];
+
+            // تمرير الـ ID، البيانات المفلترة، والملفات إلى الـ Action
+            $requestId = $request->query('request');
+            $companyRequest = $action->execute($requestId, $request->validated(), $uploadedDocuments);
+
+            return $this->success(
+                ['id'             => $companyRequest->id,
+                    'request_status' => $companyRequest->request_status],
+                'تم تحديث طلبكم بنجاح وهو الآن قيد المراجعة من قبل الإدارة.');
+
+        } catch (\Exception $e) {
+            Log::error("Company Amendment Error (Request ID: {$requestId}): " . $e->getMessage());
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'حدث خطأ غير متوقع أثناء معالجة طلب التعديل.'
+            ], 500);
+        }
     }
 }

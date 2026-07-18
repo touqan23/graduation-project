@@ -3,6 +3,7 @@
 namespace App\Actions\Company;
 
 use App\Actions\General\TranslateTextAction;
+use App\Jobs\Notification\SendAdminNotificationJob;
 use App\Models\EventRequest;
 use App\Models\EventSlot;
 use App\Models\PricingTier;
@@ -61,6 +62,14 @@ class StoreEventRequestAction
             if ($tempPath) {
                 UploadEventBannerJob::dispatch($eventRequest, $tempPath);
             }
+
+            $eventTitleEn = $data['event_title']['en'] ?? ($data['event_title']['ar'] ?? 'A new event');
+            SendAdminNotificationJob::dispatch([
+                'title'  => 'New Event Request',
+                'body'   => "An event request titled '{$eventTitleEn}' has been submitted by {$data['organizer_name']}.",
+                'type'   => 'event_request',
+                'sender' => 'company',
+            ]);
 
             return $eventRequest;
         });

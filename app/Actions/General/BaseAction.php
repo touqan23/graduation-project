@@ -1,6 +1,6 @@
 <?php
 
-namespace app\Actions\General;
+namespace App\Actions\General;
 
 use Exception;
 use Illuminate\Database\Eloquent\Model;

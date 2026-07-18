@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Admin\ApproveEventRequestAction;
+use App\Actions\Admin\Events\ApproveEventRequestAction;
+use App\Actions\Admin\Events\CreateEventSlotAction;
+use App\Actions\Admin\Events\GetSlotsTimelineAction;
 use App\Actions\Admin\Halls\AttachSectorToHallAction;
 use App\Actions\Admin\Halls\AutoAssignBoothsAction;
 use App\Actions\Admin\Halls\CreateBoothAction;
@@ -14,29 +16,30 @@ use App\Actions\Admin\Halls\GetHallDetailsAction;
 use App\Actions\Admin\Halls\GetHallsAction;
 use App\Actions\Admin\Halls\NullBoothAction;
 use App\Actions\Admin\Halls\UpdateHallAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\ActiveCompanyStatusAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\AssignBoothToCompanyAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\AssignHallToEventAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\CreateEventSlotAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompaniesAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\GetJoinedCompanyDetailsAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\GetSlotsTimelineAction;
-use App\Actions\Admin\joinedCompaniesAndEvents\GetSuitableBoothsAction;
+use App\Actions\Admin\joinedCompanies\ActiveCompanyStatusAction;
+use App\Actions\Admin\joinedCompanies\AssignBoothToCompanyAction;
+use App\Actions\Admin\joinedCompanies\AssignHallToEventAction;
+use App\Actions\Admin\joinedCompanies\GetJoinedCompaniesAction;
+use App\Actions\Admin\joinedCompanies\GetJoinedCompanyDetailsAction;
+use App\Actions\Admin\joinedCompanies\GetSuitableBoothsAction;
 use App\Actions\Admin\RequestsScreen\GetCompanyRequestDetailAction;
 use App\Actions\Admin\RequestsScreen\GetCompanyRequestsAction;
 use App\Actions\Admin\RequestsScreen\GetEventRequestDetailsAction;
 use App\Actions\Admin\RequestsScreen\GetEventRequestsAction;
+use App\Actions\Admin\RequestsScreen\UpdateCompanyRequestStatusAction;
 use App\Actions\Admin\Sectors\CreateSectorAction;
 use App\Actions\Admin\Sectors\DeleteSectorAction;
+use App\Actions\Admin\Statistics\GetDashboardStatisticsAction;
+use App\Actions\Notification\DeleteNotificationAction;
+use App\Actions\Notification\GetAdminNotificationsAction;
+use App\Actions\Notification\MarkNotificationAsReadAction;
 use App\Actions\Visitor\HomePage\GetSectorsAction;
 use App\Http\Requests\Admin\AddBoothRequest;
 use App\Http\Requests\Admin\AddHallRequest;
 use App\Http\Requests\Admin\AddSlotRequest;
 use App\Http\Requests\Admin\OrderRequest;
 use App\Http\Requests\Admin\UpdateHallRequest;
-use App\Http\Resources\CompanyRequestResource;
 use App\Http\Resources\SectorResource;
-use App\Models\Booth;
 use App\Models\Company;
 use App\Models\CompanyRequest;
 use App\Traits\ApiResponse;
@@ -58,6 +61,17 @@ class AdminController extends Controller
 
         return $this->success($data, 'Company request details fetched successfully');
     }
+    public function updateCompanyRequestStatus(Request $request, UpdateCompanyRequestStatusAction $action)
+    {
+        $validated = $request->validate([
+            'request_id' => 'required|exists:company_requests,id',
+            'status' => 'required|in:approved,rejected,pending,action_required',
+            'admin_notes' => 'nullable|string',
+        ]);
+
+        $action->execute($validated['request_id'], $validated['status'], $validated['admin_notes']);
+        return $this->success(null, 'Company status updated successfully');
+    }
     public function getEventRequests(OrderRequest $request, GetEventRequestsAction $action): JsonResponse
     {
         $data = $action->execute($request->validated());
@@ -72,7 +86,7 @@ class AdminController extends Controller
     }
 
     /////////////////////////////////////// events
-    public function approveEventRequest(Request $request, ApproveEventRequestAction $action): JsonResponse
+    /*public function approveEventRequest(Request $request, ApproveEventRequestAction $action): JsonResponse
     {
         $request->validate([
             'request_id' => 'required|integer|exists:event_requests,id',
@@ -101,7 +115,7 @@ class AdminController extends Controller
                 'message' => $e->getMessage()
             ], 422);
         }
-    }
+    }*/
 
     /////////////////////////////////////// sectors
     public function getSectors(GetSectorsAction $action): JsonResponse
@@ -113,7 +127,6 @@ class AdminController extends Controller
 
     public function addSector(Request $request, CreateSectorAction $action): JsonResponse
     {
-        // التحقق من المدخلات الأساسية
         $data = $request->validate([
             'name'    => 'required|string'
         ]);
@@ -275,6 +288,42 @@ class AdminController extends Controller
         $action->execute($request->validated());
         return $this->success(null, 'Slot Created successfully');
 
+    }
+
+
+    /////////////////////////////////////////////////////////////
+    /// notifications
+
+    public function getNotifications(Request $request, GetAdminNotificationsAction $action): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => 'nullable|in:company_request,event_request,visitor_complaint,company_complaint,system_error',
+            'status' => 'nullable|in:read,unread,archived',
+            'time' => 'nullable|date_format:H:i',
+        ]);
+
+        $data = $action->execute($validated);
+        return $this->success($data, 'notification fetched successfully');
+    }
+
+    public function markAsRead(int $id, MarkNotificationAsReadAction $action): JsonResponse
+    {
+        $action->execute($id);
+        return $this->success(null, 'Notification marked as read');
+    }
+
+    public function deleteNotification(int $id, DeleteNotificationAction $action): JsonResponse
+    {
+        $action->execute($id);
+        return $this->success(null, 'Notification deleted');
+    }
+
+    ///////////////////////////////////////////////////////
+
+    public function getDashboardStats(GetDashboardStatisticsAction $action): JsonResponse
+    {
+        $statistics = $action->execute();
+        return $this->success($statistics, 'Dashboard statistics fetched successfully');
     }
 
 }

@@ -12,6 +12,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
+use App\Jobs\Notification\SendAdminNotificationJob;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class AuthController extends Controller
         $result = $this->loginAction->execute(
             loginKey: $request->validated('identifier'),
             password: $request->validated('password'),
+            fcm_token: $request->validated('fcm_token'),
         );
 
         return $this->success($result, 'Login successfully');

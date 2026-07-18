@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,10 +9,11 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
     // Requests Screen (companies & events)
     Route::get('company-requests','getCompanyRequests');
     Route::get('company-requests/{id}','getCompanyDetails');
+    Route::post('company-requests/update-status','updateCompanyRequestStatus');
     Route::get('event-requests','getEventRequests');
     Route::get('event-requests/{id}','getEventRequestDetails');
 
-    Route::post('approve-event-requests','approveEventRequest');
+    //Route::post('approve-event-requests','approveEventRequest');
 
     // Halls Screen
     Route::get('sectors','getSectors');
@@ -42,6 +44,12 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
     Route::post('assign-hall','assignHall');
     Route::post('add-slot','addSlot');
 
+    Route::get('dashboard/statistics', 'getDashboardStats');
+
+    Route::get('notifications','getNotifications');
+    Route::get('notifications/{id}/read','markAsRead');
+    Route::delete('notifications/{id}/delete','deleteNotification');
+
 });
 
     //tickets
@@ -56,5 +64,10 @@ Route::controller(TicketController::class)->middleware(['auth:sanctum', 'role:ad
     Route::get('ticket/status-type/{id}','toggleTypeStatus');
 
     Route::get('ticket/gate-code','generateGateCode');
+});
+
+Route::controller(EventController::class)->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+
+    Route::post('events/update-status','updateStatus');
 });
 

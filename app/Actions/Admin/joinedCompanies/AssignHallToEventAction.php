@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Admin\joinedCompaniesAndEvents;
+namespace App\Actions\Admin\joinedCompanies;
 
 use App\Models\EventRequest;
 use Illuminate\Validation\ValidationException;

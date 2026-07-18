@@ -2,8 +2,8 @@
 
 namespace App\Actions\Company;
 
-use app\Actions\General\BaseAction;
-use App\Actions\General\TranslateTextAction;
+use App\Actions\Admin\RequestsScreen\General\BaseAction;
+use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
 use App\Models\Company;
 use Illuminate\Support\Facades\Storage;
 

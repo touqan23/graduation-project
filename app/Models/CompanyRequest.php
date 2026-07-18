@@ -37,6 +37,7 @@ class CompanyRequest extends Model
         'required_deposit',
         'paid_amount',
         'payment_due_date',
+        'admin_notes'
     ];
 
     protected $casts = [

@@ -11,9 +11,9 @@ class LoginAction
         private readonly AuthService $authService,
     ) {}
 
-    public function execute(string $loginKey, string $password): array
+    public function execute(string $loginKey, string $password, ?string $fcm_token = null): array
     {
-        ['user' => $user, 'token' => $token] = $this->authService->authenticate($loginKey, $password);
+        ['user' => $user, 'token' => $token] = $this->authService->authenticate($loginKey, $password, $fcm_token);
 
         return [
             'token'      => $token,

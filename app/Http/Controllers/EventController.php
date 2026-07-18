@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Visitor\GetCompaniesSearchBar;
-use App\Actions\Visitor\GetCompanyDetailAction;
+
 use App\Actions\Visitor\GetEventDetailAction;
 use App\Actions\Visitor\GetEventsByDateAction;
+use App\Services\UpdateEventStatusService;
 use App\Traits\ApiResponse;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +35,20 @@ class EventController extends Controller
 
         return $this->success($event,
             'Event detail fetched successfully'
+        );
+    }
+
+    public function updateStatus(Request $request, UpdateEventStatusService $service)
+    {
+        $validated = $request->validate([
+            'hall_id' => 'nullable|exists:halls,id',
+            'request_id' => 'required|exists:event_requests,id',
+            'status' => 'required|in:approved,rejected,cancelled',
+        ]);
+
+        $service->updateStatus($validated['request_id'], $validated['hall_id'], $validated['status']);
+
+        return $this->success(null, 'Event status updated successfully'
         );
     }
 

@@ -1,13 +1,11 @@
 <?php
 
-namespace App\Actions\Admin\joinedCompaniesAndEvents;
+namespace App\Actions\Admin\Events;
 
 use App\Http\Resources\SlotTimelineResource;
-use App\Models\EventRequest;
 use App\Models\EventSlot;
 use App\Models\Hall;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 class GetSlotsTimelineAction
 {

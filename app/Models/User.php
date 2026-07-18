@@ -39,6 +39,7 @@ class User extends Authenticatable
         'failed_attempts',
         'locked_until',
         'last_failed_at',
+        'fcm_token'
     ];
 
     protected $hidden = [

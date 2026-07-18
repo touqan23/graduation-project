@@ -18,4 +18,8 @@ Schedule::call(function () {
     }
 })->weekly();
 
+Schedule::call(function () {
+    DB::statement('REFRESH MATERIALIZED VIEW CONCURRENTLY mv_tickets_analytics;');
+})->hourly();
+
 Schedule::command('events:release-expired')->hourly();

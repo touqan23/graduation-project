@@ -3,7 +3,7 @@
 namespace App\Actions\Admin\Halls;
 
 
-use App\Actions\General\TranslateTextAction;
+use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
 use App\Http\Resources\HallResource;
 use App\Models\Hall;
 use Illuminate\Support\Facades\Cache;

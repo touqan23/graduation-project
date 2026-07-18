@@ -9,7 +9,10 @@ use App\Models\CompanyRequest;
 use App\Models\Hall;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Promotion;
+use App\Models\PromotionProduct;
 use App\Models\Sector;
+use App\Models\Transportation;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -114,7 +117,263 @@ class DataSeeder extends Seeder
             }
         }
 
-        // تعريف البوثات لكل قاعة
+
+        // 3. حلقة التكرار الكبيرة لإنشاء الشركات والطلبات (30 شركة)
+        // جلب البيانات وتحويلها مباشرة إلى مصفوفة عادية تبدأ مؤشراتها من 0
+        $sectors = Sector::all()->values()->all();
+        $halls = Hall::all()->values()->all();
+        $totalCompanies = 30;
+
+        for ($i = 1; $i <= $totalCompanies; $i++) {
+            // توزيع ديناميكي للقطاعات والقاعات بناءً على العداد
+            $currentSector = $sectors[(($i - 1) % count($sectors))];
+            $currentHall = $halls[(($i - 1) % count($halls))];
+
+            // أ. إنشاء أو تحديث المستخدم (المعرّف الفرعي هو الـ email لضمان عدم التكرار)
+            $user = User::firstOrNew(['email' => "vendor_co{$i}@exhibition.com"]);
+            if (!$user->exists) {
+                $user->id = (string) Str::uuid(); // تعيين الـ UUID فقط عند الإنشاء الجديد
+            }
+            $user->name = "مسؤول الحساب للشركة رقم " . $i;
+            $user->phonenumber = "+96655" . str_pad($i, 7, '0', STR_PAD_LEFT);
+            $user->password = Hash::make('SecretPassword123');
+            $user->save();
+
+            // ب. إنشاء أو تحديث الشركة (الربط الفريد مبني على الـ user_id)
+            $company = Company::firstOrNew(['user_id' => $user->id]);
+            $company->name = [
+                'ar' => "شركة النخبة والريادة طراز (" . $i . ")",
+                'en' => "Elite & Leadership Co. Type (" . $i . ")"
+            ];
+            $company->logo = "logos/company_avatar_{$i}.png";
+            $company->responsible_person = "المهندس فهد العتيبي " . $i;
+            $company->sector = $currentSector->name;
+            $company->sector_id = $currentSector->id;
+            $company->bio = [
+                'ar' => "منشأة رائدة متخصصة في حلول وتطبيقات الـ " . $currentSector->name,
+                'en' => "A leading firm specialized in solutions for " . $currentSector->name
+            ];
+            $company->nationality = ['ar' => 'سعودية', 'en' => 'Saudi'];
+            $company->address = ['ar' => 'الرياض، البرج الرقمي، الدور 14', 'en' => 'Riyadh, Digital Tower, Fl 14'];
+            $company->final_area = 36.0; // المساحة الإجمالية المستغلة من الطلبات المقبولة
+            $company->booth_type = 'Equipped Booth';
+            $company->is_active = true;
+            $company->save();
+
+            // [تطبيق الـ Polymorphism هنا]: بما أن الشركة تم قبولها، نربط مستنداتها الرسمية بـ الـ Company Model مباشرة
+            $companyDoc = CompanyDocument::firstOrNew([
+                'documentable_type' => Company::class,
+                'documentable_id' => $company->id,
+                'file_type' => 'commercial_register'
+            ]);
+            $companyDoc->file_path = "https://graduation-project1.s3.eu-north-1.amazonaws.com/company_documents/co_{$company->id}_cr.pdf";
+            $companyDoc->save();
+
+            $contractDoc = CompanyDocument::firstOrNew([
+                'documentable_type' => Company::class,
+                'documentable_id' => $company->id,
+                'file_type' => 'contract'
+            ]);
+            $contractDoc->file_path = "uploads/documents/companies/co_{$company->id}_contract.pdf";
+            $contractDoc->save();
+
+
+            // ج. بناء الطلبات الثلاثة لكل شركة بناءً على محدداتك الصارمة:
+
+            // ----------------------------------------------------
+            // الطلب الأول (Req 1): مقبول + مدفوع + مسند ومربوط بـ Booth
+            // ----------------------------------------------------
+            $req1 = CompanyRequest::firstOrNew(['email' => "request_alpha_co{$i}@exhibition.com"]);
+            $req1->foreign_local = 'local';
+            $req1->company_name = $company->name;
+            $req1->responsible_name = $company->responsible_person;
+            $req1->job_title = 'Director General';
+            $req1->phone = $user->phonenumber;
+            $req1->nationality = $company->nationality;
+            $req1->commercial_register = '1010' . str_pad($i, 6, '0', STR_PAD_LEFT);
+            $req1->address = $company->address;
+            $req1->sector = $company->sector;
+            $req1->company_description = [
+                'ar' => "طلب حجز الجناح الرئيسي للمشاركة بمنتجاتنا السنوية",
+                'en' => "Main booth request for displaying annual solutions."
+            ];
+            $req1->company_id = $company->id;
+            $req1->requested_area = 18.0;
+            $req1->setup_preference = 'Equipped Booth';
+            $req1->terms_accepted_at = now();
+            $req1->request_status = 'approved'; // مقبول
+            $req1->payment_status = 'paid';     // مدفوع
+            $req1->total_price = 4500.00;
+            $req1->required_deposit = 1500.00;
+            $req1->paid_amount = 4500.00;
+            $req1->payment_due_date = now()->addDays(7);
+            $req1->save();
+
+            // إنشاء البوث وإسناده لهذا الطلب (المفتاح الفريد رقم البوث لضمان عدم التكرار)
+            $booth = Booth::firstOrNew(['booth_number' => "B-H{$currentHall->id}-" . str_pad($i, 3, '0', STR_PAD_LEFT)]);
+            $booth->booth_type = 'display';
+            $booth->equipment_type = 'Equipped Booth';
+            $booth->size_sqm = 18.0;
+            $booth->available = false; // طالما مسند لشركة فهو غير متاح للعامة
+            $booth->sector_id = $currentSector->id;
+            $booth->company_id = $company->id;
+            $booth->hall_id = $currentHall->id;
+            $booth->company_request_id = $req1->id; // ربطه بالطلب الأول
+            $booth->save();
+
+
+            // ----------------------------------------------------
+            // الطلب الثاني (Req 2): مقبول + مدفوع + غييير مسند لـ Booth
+            // ----------------------------------------------------
+            $req2 = CompanyRequest::firstOrNew(['email' => "request_beta_co{$i}@exhibition.com"]);
+            $req2->foreign_local = 'local';
+            $req2->company_name = $company->name;
+            $req2->responsible_name = $company->responsible_person;
+            $req2->job_title = 'Director General';
+            $req2->phone = $user->phonenumber;
+            $req2->nationality = $company->nationality;
+            $req2->commercial_register = '1010' . str_pad($i, 6, '0', STR_PAD_LEFT);
+            $req2->address = $company->address;
+            $req2->sector = $company->sector;
+            $req2->company_description = [
+                'ar' => "طلب مساحة أرضية إضافية بدون تجهيزات لعرض اللوحات الإعلانية فقط",
+                'en' => "Row space requested for branding and standalone panels."
+            ];
+            $req2->company_id = $company->id;
+            $req2->requested_area = 18.0;
+            $req2->setup_preference = 'Row Space Only';
+            $req2->terms_accepted_at = now();
+            $req2->request_status = 'approved'; // مقبول
+            $req2->payment_status = 'paid';     // مدفوع
+            $req2->total_price = 3000.00;
+            $req2->required_deposit = 1000.00;
+            $req2->paid_amount = 3000.00;
+            $req2->payment_due_date = now()->addDays(12);
+            $req2->save();
+            // هنا لا نقوم بإنشاء أي Booth أو إسناده ليبقى الطلب مقبولاً ومدفوعاً لكن دون حجز مكاني في الخريطة
+
+
+            // ----------------------------------------------------
+            // الطلب الثالث (Req 3): غير مقبول (معلق/مرفوض) أو غير مدفوع
+            // ----------------------------------------------------
+            $req3 = CompanyRequest::firstOrNew(['email' => "request_gamma_co{$i}@exhibition.com"]);
+            $req3->foreign_local = 'foreign';
+            $req3->company_name = $company->name;
+            $req3->responsible_name = $company->responsible_person;
+            $req3->job_title = 'Director General';
+            $req3->phone = $user->phonenumber;
+            $req3->nationality = ['ar' => 'إماراتية', 'en' => 'Emirati'];
+            $req3->commercial_register = '2020' . str_pad($i, 6, '0', STR_PAD_LEFT);
+            $req3->address = ['ar' => 'دبي، منطقة دبي الحرة', 'en' => 'Dubai, Free Zone'];
+            $req3->sector = $company->sector;
+            $req3->company_description = [
+                'ar' => "طلب كشك فرعي للمبيعات السريعة - قيد المراجعة والتدقيق المالي",
+                'en' => "Kiosk request for fast sales - waiting review."
+            ];
+            $req3->company_id = null;
+            $req3->requested_area = 12.0;
+            $req3->setup_preference = 'Kiosk AB';
+            $req3->terms_accepted_at = null;
+            $req3->request_status = ($i % 2 == 0) ? 'pending' : 'rejected'; // توزيع بين معلق ومرفوض
+            $req3->payment_status = 'unpaid'; // غير مدفوع
+            $req3->total_price = 2000.00;
+            $req3->required_deposit = 500.00;
+            $req3->paid_amount = 0.00;
+            $req3->payment_due_date = null;
+            $req3->save();
+
+
+            // د. إنشاء المنتجات والصور الترويجية المرتبطة بكل شركة لإثراء البيانات
+            for ($p = 1; $p <= 2; $p++) {
+                $product = Product::firstOrNew([
+                    'company_id' => $company->id,
+                    'price' => 200.00 + ($i * 10) + ($p * 5)
+                ]);
+                $product->name = [
+                    'ar' => "نظام ذكي متطور إصدار " . ($i . "-" . $p),
+                    'en' => "Smart System Evolution v" . ($i . "." . $p)
+                ];
+                $product->description = [
+                    'ar' => "حلول تقنية تخصصية متوائمة مع المعايير الدولية لزيادة كفاءة الإنتاجية.",
+                    'en' => "Professional tech solutions aligned with global standards."
+                ];
+                $product->save();
+
+                // صور المنتجات
+                $img = ProductImage::firstOrNew([
+                    'product_id' => $product->id,
+                    'image_path' => "assets/products/img_co_{$i}_prod_{$p}.png"
+                ]);
+                $img->is_primary = ($p == 1);
+                $img->save();
+
+                // هـ. العروض التسويقية (Promotions)
+                if ($p == 1) {
+                    $promo = Promotion::firstOrNew([
+                        'company_id' => $company->id,
+                        'discount_percentage' => 10 + ($i % 4) * 5
+                    ]);
+                    $promo->type = 'discount';
+                    $promo->total_package_price = null;
+                    $promo->start_date = now();
+                    $promo->end_date = now()->addDays(20);
+                    $promo->is_active = true;
+                    $promo->save();
+
+                    // ربط العرض بالمنتج
+                    $promoProduct = PromotionProduct::firstOrNew([
+                        'promotion_id' => $promo->id,
+                        'product_id' => $product->id
+                    ]);
+                    $promoProduct->save();
+                }
+            }
+        }
+
+        // 4. تضخيم قاعدة البيانات: إضافة 20 بوث شاغر تماماً وغير مسند لأي شركة (للمحاكاة الشاملة)
+        for ($b = 1; $b <= 20; $b++) {
+            $randSector = $sectors[($b % count($sectors))];
+            $randHall = $halls[($b % count($halls))];
+
+            $vacantBooth = Booth::firstOrNew(['booth_number' => "B-VACANT-H{$randHall->id}-" . str_pad($b, 3, '0', STR_PAD_LEFT)]);
+            $vacantBooth->booth_type = 'sales';
+            $vacantBooth->equipment_type = 'Kiosk CD';
+            $vacantBooth->size_sqm = 12.0;
+            $vacantBooth->available = true; // متاح ومفتوح للحجوزات المستقبلية
+            $vacantBooth->sector_id = $randSector->id;
+            $vacantBooth->company_id = null;
+            $vacantBooth->hall_id = $randHall->id;
+            $vacantBooth->company_request_id = null;
+            $vacantBooth->save();
+        }
+
+        $transportOptions = [
+            [
+                'name' => ['ar' => 'حافلات الترددية السريعة (شاتل)', 'en' => 'Exhibition Shuttle Bus'],
+                'image' => 'assets/transport/shuttle.png',
+                'google_maps_url' => 'https://maps.google.com/?q=24.7136,46.6753'
+            ],
+            [
+                'name' => ['ar' => 'محطة مترو المعرض - البوابة 3', 'en' => 'Exhibition Metro Station - Gate 3'],
+                'image' => 'assets/transport/metro.png',
+                'google_maps_url' => 'https://maps.google.com/?q=24.7150,46.6780'
+            ],
+            [
+                'name' => ['ar' => 'مواقف السيارات الفاخرة وكبار الشخصيات', 'en' => 'VIP Parking Area'],
+                'image' => 'assets/transport/vip_parking.png',
+                'google_maps_url' => 'https://maps.google.com/?q=24.7110,46.6740'
+            ]
+        ];
+
+        foreach ($transportOptions as $key => $option) {
+            $transport = Transportation::firstOrNew(['id' => $key + 1]);
+            $transport->name = $option['name'];
+            $transport->image = $option['image'];
+            $transport->google_maps_url = $option['google_maps_url'];
+            $transport->save();
+        }
+
+       /* // تعريف البوثات لكل قاعة
         $boothsConfig = [
 
             'قاعة الثقافة' => [
@@ -243,6 +502,7 @@ class DataSeeder extends Seeder
                 'required_deposit'    => 1200.00,
                 'paid_amount'         => 2400.00,
                 'payment_due_date'    => now()->subDays(20)->toDateString(),
+                'company_id'         => 1,
             ],
 
             // ─── 2. الحسن للسجاد ──────────────────────────
@@ -270,6 +530,7 @@ class DataSeeder extends Seeder
                 'required_deposit'    => 900.00,
                 'paid_amount'         => 1800.00,
                 'payment_due_date'    => now()->subDays(25)->toDateString(),
+                'company_id'         => 2,
             ],
 
             // ─── 3. نشبه بعضنا (Foreign) ──────────────────
@@ -292,11 +553,12 @@ class DataSeeder extends Seeder
                 'setup_preference'    => 'Equipped Booth',
                 'terms_accepted_at'   => now()->subDays(28),
                 'request_status'      => 'approved',
-                'payment_status'      => 'paid',
+                'payment_status'      => 'unpaid',
                 'total_price'         => 3500.00,
                 'required_deposit'    => 1750.00,
                 'paid_amount'         => 3500.00,
                 'payment_due_date'    => now()->subDays(18)->toDateString(),
+                'company_id'         => null,
             ],
 
             // ─── 4. حكاية المعارف ─────────────────────────
@@ -319,11 +581,12 @@ class DataSeeder extends Seeder
                 'setup_preference'    => 'Not Equipped Booth',
                 'terms_accepted_at'   => now()->subDays(22),
                 'request_status'      => 'approved',
-                'payment_status'      => 'paid',
+                'payment_status'      => 'unpaid',
                 'total_price'         => 1500.00,
                 'required_deposit'    => 750.00,
                 'paid_amount'         => 1500.00,
                 'payment_due_date'    => now()->subDays(12)->toDateString(),
+                'company_id'         => null,
             ],
 
             // ─── 5. المنير للفخار ─────────────────────────
@@ -665,6 +928,6 @@ class DataSeeder extends Seeder
                     }
                 }
             }
-        }
+        }*/
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Admin\Tickets;
 
-use App\Actions\General\TranslateTextAction;
+use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
 use App\Models\TicketType;
 use Illuminate\Support\Facades\Cache;
 
