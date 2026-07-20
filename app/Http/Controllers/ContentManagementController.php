@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Company\GetGlobalSettingsAction;
 use App\Actions\ContentManagement\UpdateExhibitionProfileAction;
 use App\Actions\ContentManagement\UpdateVisitorAppContentAction;
 use App\Actions\ContentManagement\UpdateTransportSettingsAction;
@@ -17,6 +18,7 @@ use App\Http\Requests\Contentmanagement\UpdateGlobalSettingsRequest;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Exception;
+use Illuminate\Http\Request;
 
 class ContentManagementController extends Controller
 {
@@ -135,4 +137,24 @@ class ContentManagementController extends Controller
         // إرجاع الاستجابة الموحدة التي يحسبها BaseAction
         return response()->json($result);
     }
+
+    public function getFirstPage(Request $request, GetGlobalSettingsAction $action): JsonResponse
+    {
+        try {
+            // نأخذ اللغة من الـ Header (مثلاً: Accept-Language: en) أو نعتمد العربي كافتراضي
+            $lang = $request->header('lang', 'ar');
+
+            $settings = $action->execute($lang);
+
+            return response()->json([
+                'success' => true,
+                'data' => $settings,
+                'message' => ($lang == 'ar') ? 'تم جلب البيانات بنجاح' : 'Settings retrieved successfully'
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
 }

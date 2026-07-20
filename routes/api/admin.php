@@ -74,6 +74,8 @@ Route::controller(ContentManagementController::class)->middleware(['auth:sanctum
     Route::post('content/transports/{transport?}', 'saveTransportForm');
     Route::delete('content/transports/{transport}', 'deleteTransport');
     Route::post('content/global-settings', 'updateGlobalSettings');
+    Route::get('content/company-content', 'getFirstPage');
+
 });
 
 Route::controller(EventController::class)->middleware(['auth:sanctum', 'role:admin'])->group(function () {
