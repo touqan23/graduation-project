@@ -168,6 +168,7 @@ class DataSeeder extends Seeder
             ]);
             $companyDoc->file_path = "https://graduation-project1.s3.eu-north-1.amazonaws.com/company_documents/co_{$company->id}_cr.pdf";
             $companyDoc->save();
+            $user->assignRole('company');
 
             $contractDoc = CompanyDocument::firstOrNew([
                 'documentable_type' => Company::class,

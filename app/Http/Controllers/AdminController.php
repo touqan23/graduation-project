@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\Admin\ActivityLogs\GetActivityLogDetailsAction;
 use App\Actions\Admin\ActivityLogs\GetActivityLogsAction;
-use App\Actions\Admin\BackupDatabaseAction;
-use App\Actions\Admin\Events\ApproveEventRequestAction;
+use App\Actions\Admin\Backup\BackupDatabaseAction;
+use App\Actions\Admin\Backup\DownloadBackupAction;
+use App\Actions\Admin\Backup\ListBackupsAction;
+use App\Actions\Admin\Backup\RestoreDatabaseAction;
 use App\Actions\Admin\Events\CreateEventSlotAction;
 use App\Actions\Admin\Events\GetSlotsTimelineAction;
 use App\Actions\Admin\Halls\AttachSectorToHallAction;
@@ -380,5 +382,43 @@ class AdminController extends Controller
                 'message' => 'Failed to backup database. Please check system logs.',
             ], 500);
         }
+    }
+
+    public function getBackupFiles(ListBackupsAction $action): JsonResponse
+    {
+        $backups = $action->execute();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $backups,
+        ]);
+    }
+
+    public function downloadBackup(Request $request, DownloadBackupAction $action): JsonResponse
+    {
+        $validated = $request->validate([
+            'file_name' => 'required|string',
+        ]);
+
+        $downloadUrl = $action->execute($validated['file_name']);
+
+        return response()->json([
+            'success'      => true,
+            'download_url' => $downloadUrl,
+        ]);
+    }
+
+    public function restoreBackup(Request $request, RestoreDatabaseAction $action): JsonResponse
+    {
+        $validated = $request->validate([
+            'file_name' => 'required|string',
+        ]);
+
+        $action->execute($validated['file_name']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تمت استعادة قاعدة البيانات بنجاح من النسخة المحددة',
+        ]);
     }
 }

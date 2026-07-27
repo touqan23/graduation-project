@@ -15,8 +15,8 @@ abstract class BaseAction
         array $properties = [],
         bool $shouldLog = false
     ) {
-        return DB::transaction(function () use ($callback, $message, $properties, $shouldLog) {
-            try {
+        try {
+            return DB::transaction(function () use ($callback, $message, $properties, $shouldLog) {
                 $result = $callback();
 
                 if ($shouldLog && !empty($message)) {
@@ -25,16 +25,20 @@ abstract class BaseAction
                 }
 
                 return $result;
-
-            } catch (Exception $e) {
-                // تسجيل الخطأ كـ Activity Log موجه للأدمن لمعرفة الأخطاء برمجياً
+            });
+        } catch (Exception $e) {
+            // 🛑 حماية تسجيل الخطأ: تجنّب تسجيل الخطأ بداخل Transaction مكسورة في PostgreSQL
+            try {
                 $this->recordErrorActivity($e, $message);
-
-                Log::error("خطأ في تنفيذ الأكشن [" . get_class($this) . "]: " . $e->getMessage());
-                throw $e;
+            } catch (Exception $logException) {
+                Log::error("تعذر كتابة Activity Log للخطأ: " . $logException->getMessage());
             }
-        });
+
+            Log::error("خطأ في تنفيذ الأكشن [" . get_class($this) . "]: " . $e->getMessage());
+            throw $e;
+        }
     }
+
 
     protected function recordActivity(string|array $message, ?Model $subject, array $properties, string $status = 'success'): void
     {

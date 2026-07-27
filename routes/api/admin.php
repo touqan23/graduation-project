@@ -55,6 +55,10 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
     Route::get('activity-logs/{id}', 'showActivityLog');
 
     Route::post('database/backup',  'backup');
+    Route::get('database/backup/files', 'getBackupFiles');
+    Route::post('database/backup/download', 'downloadBackup');
+    Route::post('database/backup/restore',  'restoreBackup');
+
 
 });
 
