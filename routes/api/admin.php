@@ -51,6 +51,11 @@ Route::controller(AdminController::class)->middleware(['auth:sanctum', 'role:adm
     Route::get('notifications/{id}/read','markAsRead');
     Route::delete('notifications/{id}/delete','deleteNotification');
 
+    Route::post('activity-logs',  'getActivityLogs');
+    Route::get('activity-logs/{id}', 'showActivityLog');
+
+    Route::post('database/backup',  'backup');
+
 });
 
     //tickets
@@ -75,6 +80,9 @@ Route::controller(ContentManagementController::class)->middleware(['auth:sanctum
     Route::delete('content/transports/{transport}', 'deleteTransport');
     Route::post('content/global-settings', 'updateGlobalSettings');
     Route::get('content/company-content', 'getFirstPage');
+    Route::get('content/profile-page','getProfile');
+    Route::get('content/welcome-page','welcomePage');
+
 
 });
 

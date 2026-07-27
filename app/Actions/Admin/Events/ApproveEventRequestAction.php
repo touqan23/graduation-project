@@ -2,8 +2,9 @@
 
 namespace App\Actions\Admin\Events;
 
+use App\Actions\General\BaseAction;
 use App\Events\SlotAvailabilityChanged;
-use App\Jobs\Company\Event\SendEventStatusEmailJob;
+use App\Jobs\Event\SendEventStatusEmailJob;
 use App\Models\EventRequest;
 use App\Models\EventSlot;
 use App\Models\PricingTier;
@@ -12,10 +13,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-
-class ApproveEventRequestAction
+class ApproveEventRequestAction extends BaseAction
 {
-    public function execute(int $requestId, int $hallId)//: EventRequest
+    public function execute(int $requestId, int $hallId): EventRequest
     {
         $eventRequest = EventRequest::findOrFail($requestId);
 
@@ -23,62 +23,70 @@ class ApproveEventRequestAction
         $lockKey = "lock_slot_booking_{$eventRequest->slot_id}";
         $lock = Cache::lock($lockKey, 10);
 
-        // block(5) تعني: إذا كان هناك مدير آخر يحاول الحجز، انتظر 5 ثوانٍ، وإلا أوقف العملية.
         return $lock->block(5, function () use ($eventRequest, $hallId) {
 
-            return DB::transaction(function () use ($eventRequest, $hallId) {
-                // إعادة جلب البيانات مع Lock for update لحماية قاعدة البيانات أيضاً
-                $eventRequest = EventRequest::lockForUpdate()->find($eventRequest->id);
-                $slot = EventSlot::lockForUpdate()->findOrFail($eventRequest->slot_id);
+            // استخدام executeAction لتغليف العملية وتسجيل اللوج عند النجاح أو رمي الخلل
+            return $this->executeAction(
+                function () use ($eventRequest, $hallId) {
 
-                if (!$slot->available || $eventRequest->request_status === 'approved') {
-                    throw ValidationException::withMessages([
-                        'this time in this request is pre-booked',
-                    ]);
-                }
+                    $eventRequest = EventRequest::lockForUpdate()->find($eventRequest->id);
+                    $slot = EventSlot::lockForUpdate()->findOrFail($eventRequest->slot_id);
 
-                $tier = PricingTier::where('slug', 'Lecture Hall')->firstOrFail();
-                $totalPrice = $tier->unit_price;
-
-                // 2. تحديث الطلب الفائز
-                $eventRequest->update([
-                    'hall_id'          => $hallId,
-                    'request_status'   => 'approved',
-                    'total_price'      => $totalPrice,
-                    'required_deposit' => $totalPrice * 0.25,
-                    'payment_due_date' => Carbon::now()->addHours(48),
-                ]);
-
-                // 3. إغلاق الـ Slot
-                $slot->update(['available' => false]);
-
-                // 4. الرفض التلقائي لبقية الطلبات المنافسة على نفس الوقت (Auto-Reject)
-                $competingRequests = EventRequest::where('slot_id', $slot->id)
-                    ->where('id', '!=', $eventRequest->id)
-                    ->where('request_status', 'pending')
-                    ->get();
-
-                if ($competingRequests->isNotEmpty()) {
-                    EventRequest::whereIn('id', $competingRequests->pluck('id'))
-                        ->update(['request_status' => 'rejected']);
-
-                    // إرسال إيميل الرفض التلقائي للمنافسين عبر الطوابير (Jobs) لأعلى أداء
-                    foreach ($competingRequests as $competing) {
-                        dispatch(new SendEventStatusEmailJob($competing, 'auto_rejected'));
+                    if (!$slot->available || $eventRequest->request_status === 'approved') {
+                        throw ValidationException::withMessages([
+                            'slot' => ['هذا الوقت محجوز سابقاً أو تم قبول الطلب بالفِعل.'],
+                        ]);
                     }
-                }
 
-                // 5. إرسال إيميل الموافقة للفائز
-                dispatch(new SendEventStatusEmailJob($eventRequest, 'approved'));
+                    $tier = PricingTier::where('slug', 'Lecture Hall')->firstOrFail();
+                    $totalPrice = $tier->unit_price;
 
-                // 6. بث التحديث فواً للواجهات عبر الـ WebSocket لإغلاق الوقت عند الجميع
-                broadcast(new SlotAvailabilityChanged($slot->id, false));
+                    // تحديث الطلب الفائز
+                    $eventRequest->update([
+                        'hall_id'          => $hallId,
+                        'request_status'   => 'approved',
+                        'total_price'      => $totalPrice,
+                        'required_deposit' => $totalPrice * 0.25,
+                        'payment_due_date' => Carbon::now()->addHours(48),
+                    ]);
 
-                // 7. مسح الكاش
-                //Cache::tags(['events_timeline'])->flush();
+                    // إغلاق الـ Slot
+                    $slot->update(['available' => false]);
 
-                //return $eventRequest;
-            });
+                    // الرفض التلقائي لبقية الطلبات المنافسة على نفس الوقت (Auto-Reject)
+                    $competingRequests = EventRequest::where('slot_id', $slot->id)
+                        ->where('id', '!=', $eventRequest->id)
+                        ->where('request_status', 'pending')
+                        ->get();
+
+                    if ($competingRequests->isNotEmpty()) {
+                        EventRequest::whereIn('id', $competingRequests->pluck('id'))
+                            ->update(['request_status' => 'rejected']);
+
+                        foreach ($competingRequests as $competing) {
+                            dispatch(new SendEventStatusEmailJob($competing, 'auto_rejected'));
+                        }
+                    }
+
+                    // إرسال إيميل الموافقة
+                    dispatch(new SendEventStatusEmailJob($eventRequest, 'approved'));
+
+                    // بث التحديث عبر WebSocket
+                    broadcast(new SlotAvailabilityChanged($slot->id, false));
+
+                    // إرجاع الكائن ليكون Subject في جدول اللوج
+                    return $eventRequest;
+                },
+                [
+                    'ar' => "تمت الموافقة على طلب الفعالية رقم (#{$eventRequest->id}) وتحديد القاعة بنجاح",
+                    'en' => "Event request (#{$eventRequest->id}) approved and hall assigned successfully"
+                ],
+                [
+                    'hall_id'  => $hallId,
+                    'slot_id'  => $eventRequest->slot_id,
+                ],
+                true // تفعيل تسجيل اللوج
+            );
         });
     }
 }

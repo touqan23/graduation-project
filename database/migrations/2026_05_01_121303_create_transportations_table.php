@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('transportations', function (Blueprint $table) {
             $table->id();
             $table->jsonb('name');
-            $table->string('image');
+            $table->string('image')->nullable();
             $table->string('google_maps_url')->nullable();
             $table->timestamps();
         });

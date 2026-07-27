@@ -2,30 +2,38 @@
 
 namespace App\Actions\Admin\Halls;
 
-
-use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
-use App\Http\Resources\HallResource;
+use App\Actions\General\BaseAction;
+use App\Actions\General\TranslateTextAction;
 use App\Models\Hall;
 use Illuminate\Support\Facades\Cache;
 
-class CreateHallAction
+class CreateHallAction extends BaseAction
 {
-    protected $translator;
-    public function __construct(TranslateTextAction $translator)
+    public function __construct(
+        protected TranslateTextAction $translator
+    ) {}
+
+    public function execute(array $data): Hall
     {
-        $this->translator = $translator;
-    }
+        return $this->executeAction(
+            function () use ($data) {
+                $translatedName = $this->translator->execute($data['name']);
+                $data['name'] = $translatedName;
 
-    public function execute(array $data)
-    {
-        $translatedName = $this->translator->execute($data['name']);
-        $data['name'] = $translatedName;
-        $hall = Hall::create($data);
+                $hall = Hall::create($data);
 
-        Cache::forget("admin:halls");
+                Cache::forget("admin:halls");
 
-        return HallResource::make($hall);
-        //return $hall;
-
+                return $hall;
+            },
+            [
+                'ar' => "تم إنشاء قاعة جديدة بنجاح",
+                'en' => "New hall created successfully"
+            ],
+            [
+                'total_area' => $data['total_area_sqm'] ?? null
+            ],
+            true
+        );
     }
 }

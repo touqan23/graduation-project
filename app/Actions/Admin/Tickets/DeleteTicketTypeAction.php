@@ -2,22 +2,40 @@
 
 namespace App\Actions\Admin\Tickets;
 
+use App\Actions\General\BaseAction;
 use App\Models\TicketType;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-class DeleteTicketTypeAction
+class DeleteTicketTypeAction extends BaseAction
 {
-    public function execute(int $id)
+    public function execute(int $id): TicketType
     {
-        $ticketType = TicketType::findOrFail($id);
-        // اختياري: يمكنك التحقق هنا مما إذا كانت هناك تذاكر مباعة من هذا النوع قبل الحذف
-        if ($ticketType->tickets()->exists()) {
-            throw ValidationException::withMessages(['A ticket type that contains sales cannot be deleted, disable it instead.']);
-        }
+        return $this->executeAction(
+            function () use ($id) {
+                $ticketType = TicketType::findOrFail($id);
 
-        $ticketType->delete();
+                if ($ticketType->tickets()->exists()) {
+                    throw ValidationException::withMessages([
+                        'ticket_type' => ['لا يمكن حذف نوع تذكرة تم البيع منه سابقاً، يمكن إيقاف تفعيله بدلاً من ذلك.']
+                    ]);
+                }
 
-        Cache::forget("admin:ticket-types");
+                $deletedTicketType = $ticketType;
+                $ticketType->delete();
+
+                Cache::forget("admin:ticket-types");
+
+                return $deletedTicketType;
+            },
+            [
+                'ar' => "تم حذف نوع التذكرة رقم (#{$id}) بنجاح",
+                'en' => "Ticket type (#{$id}) deleted successfully"
+            ],
+            [
+                'ticket_type_id' => $id
+            ],
+            true
+        );
     }
 }

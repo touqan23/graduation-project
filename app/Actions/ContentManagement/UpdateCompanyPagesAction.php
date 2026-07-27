@@ -18,10 +18,11 @@ class UpdateCompanyPagesAction extends BaseAction
 
     public function execute(array $settings): array
     {
-        return $this->executeAction(
-            function () use ($settings) {
-                $updatedKeys = [];
+        $firstUpdatedSetting = null;
+        $updatedKeys = [];
 
+        $result = $this->executeAction(
+            function () use ($settings, &$firstUpdatedSetting, &$updatedKeys) {
                 foreach ($settings as $key => $val) {
                     if ($val === null) {
                         continue;
@@ -32,7 +33,9 @@ class UpdateCompanyPagesAction extends BaseAction
                         continue;
                     }
 
-                    // 1. معالجة الصور والميديا
+                    if (!$firstUpdatedSetting) {
+                        $firstUpdatedSetting = $setting;
+                    }
                     if ($val instanceof UploadedFile && $val->isValid()) {
                         $oldValues = $setting->getTranslations('value');
                         $oldPath = $oldValues['ar'] ?? null;
@@ -44,7 +47,6 @@ class UpdateCompanyPagesAction extends BaseAction
                             'en' => $s3Path
                         ]);
                     }
-                    // 2. معالجة النصوص الفردية
                     elseif (is_string($val)) {
                         if ($key === 'experience_video_url' || filter_var($val, FILTER_VALIDATE_URL)) {
                             $setting->setTranslations('value', [
@@ -56,13 +58,10 @@ class UpdateCompanyPagesAction extends BaseAction
                             $setting->setTranslations('value', $translated);
                         }
                     }
-                    // 3. معالجة القوائم والمصفوفات المركبة مع ترجمة محتواها
                     elseif (is_array($val)) {
                         if (isset($val['ar']) || isset($val['en'])) {
-                            // إذا المطور باعث ar و en جاهزين ومفصلين
                             $setting->setTranslations('value', $val);
                         } else {
-                            // إذا بعث قائمة بالعربي فقط، نقوم بترجمتها للإنجليزية تلقائياً
                             $translatedAr = $val;
                             $translatedEn = $this->translateArrayRecursively($val);
 
@@ -80,17 +79,20 @@ class UpdateCompanyPagesAction extends BaseAction
                 Cache::forget('global_settings_ar');
                 Cache::forget('global_settings_en');
 
-                return [
-                    'updated_keys' => $updatedKeys
-                ];
+                return $firstUpdatedSetting;
             },
             [
                 'ar' => 'تم تحديث محتوى الواجهة الرئيسية وإعدادات الشركة بنجاح',
                 'en' => 'Global landing and company content updated successfully'
             ],
-            [],
+            [
+                'updated_keys' => array_keys($settings)
+            ],
             true
         );
+        return [
+            'updated_keys' => $updatedKeys
+        ];
     }
 
     /**
@@ -104,7 +106,6 @@ class UpdateCompanyPagesAction extends BaseAction
             if (is_array($value)) {
                 $translated[$key] = $this->translateArrayRecursively($value);
             } elseif (is_string($value) && !empty($value)) {
-                // تجنب ترجمة المكونات التي ليست نصوصاً قابلة للترجمة مثل الأيقونات والروابط والروابط الرقمية
                 if (in_array($key, ['icon', 'id', 'url', 'link', 'type']) || filter_var($value, FILTER_VALIDATE_URL) || is_numeric($value)) {
                     $translated[$key] = $value;
                 } else {

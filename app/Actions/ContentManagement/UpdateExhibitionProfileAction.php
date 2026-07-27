@@ -43,7 +43,9 @@ class UpdateExhibitionProfileAction extends BaseAction
                 'ar' => 'تم تحديث بيانات بروفايل المعرض وتأكيد المزامنة مع بيانات الشركة بنجاح',
                 'en' => 'Exhibition profile updated and synced with company settings successfully'
             ],
-            [],
+            [
+                'profile_id' => 1
+            ],
             true
         );
     }
@@ -53,7 +55,6 @@ class UpdateExhibitionProfileAction extends BaseAction
      */
     protected function syncWithCompanySettings(ExhibitionProfile $profile): void
     {
-        // أ. تحديث المكان (event_location) بنفس قيمة address المترجمة
         if ($profile->address) {
             $locationSetting = Globalsetting::where('key', 'event_location')->first();
             if ($locationSetting) {
@@ -62,10 +63,10 @@ class UpdateExhibitionProfileAction extends BaseAction
             }
         }
 
-        // ب. تحديث التاريخ (event_date) إذا تواجدت التواريخ
         if ($profile->start_date && $profile->end_date) {
             $startDate = Carbon::parse($profile->start_date);
             $endDate   = Carbon::parse($profile->end_date);
+
             $eventDateAr = sprintf(
                 '%s %s - %s %s %s',
                 $startDate->translatedFormat('j'),
@@ -74,14 +75,7 @@ class UpdateExhibitionProfileAction extends BaseAction
                 $endDate->translatedFormat('F'),
                 $endDate->format('Y')
             );
-            $eventDateEn = sprintf(
-                '%s %s - %s %s, %s',
-                $startDate->locale('en')->isoFormat('MMMM D'),
-                '',
-                $endDate->locale('en')->isoFormat('MMMM D'),
-                '',
-                $endDate->format('Y')
-            );
+
             $eventDateEn = trim(str_replace('  ', ' ', sprintf(
                 '%s - %s, %s',
                 $startDate->locale('en')->isoFormat('MMMM D'),
@@ -99,7 +93,6 @@ class UpdateExhibitionProfileAction extends BaseAction
             }
         }
 
-        // ج. مسح كاش الإعدادات لضمان انعكاس التغييرات فوراً في واجهة الشركة
         Cache::forget('global_settings_ar');
         Cache::forget('global_settings_en');
     }

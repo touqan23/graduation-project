@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Product;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class ProductService
 {
@@ -22,7 +23,21 @@ class ProductService
 
     public function uploadFile(UploadedFile $file, string $folder): string
     {
-        // التخزين على S3 مع جعل الملف قابل للقراءة (public)
-        return Storage::disk('s3')->put($folder, $file, 'public');
+        try {
+            // التخزين على S3 مع جعل الملف قابل للقراءة (public)
+            return Storage::disk('s3')->put($folder, $file, 'public');
+        } catch (Throwable $e) {
+            activity('system_error')
+                ->withProperties([
+                    'service'     => self::class,
+                    'folder'      => $folder,
+                    'file_name'   => $file->getClientOriginalName(),
+                    'error'       => $e->getMessage(),
+                    'trace'       => $e->getTraceAsString(),
+                ])
+                ->log("فشل رفع الملف إلى S3: {$e->getMessage()}");
+
+            throw $e; // نعيد رميه ليتعامل معه الكنترولر أو الـ Exception Handler
+        }
     }
 }

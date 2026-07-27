@@ -18,8 +18,9 @@ class SendAdminNotificationJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public int $tries = 3; // التكرار 3 مرات عند الفشل
-    public int $backoff = 7; // الانتظار 5 ثواني قبل المحاولة التالية
+    public int $tries   = 3; // التكرار 3 مرات عند الفشل
+    public int $backoff = 7; // الانتظار 7 ثواني قبل المحاولة التالية
+    public int $timeout = 45;
 
     protected array $notificationData;
 
@@ -30,7 +31,7 @@ class SendAdminNotificationJob implements ShouldQueue
 
     public function handle(): void
     {
-        // 1. جلب التوكن الخاص بالأدمن (بافتراض أن الأدمن له Role معين أو ID ثابت)
+        // 1. جلب التوكن الخاص بالأدمن
         $admin = User::role('admin')->first();
         $fcmToken = $admin?->fcm_token;
 
@@ -40,9 +41,8 @@ class SendAdminNotificationJob implements ShouldQueue
         }
 
         // 2. إرسال الإشعار عبر Firebase (باستخدام HTTP Client)
-        // ملاحظة: يجب أن يكون لديك دالة تولد الـ Access Token من ملف الـ JSON
         $credentialsPath = base_path(env('FIREBASE_CREDENTIALS'));
-        $accessToken = $this->getFirebaseAccessToken($credentialsPath);
+        $accessToken     = $this->getFirebaseAccessToken($credentialsPath);
 
         $response = Http::withToken($accessToken)
             ->post(env('FIREBASE_URL'), [
@@ -50,11 +50,11 @@ class SendAdminNotificationJob implements ShouldQueue
                     'token' => $fcmToken,
                     'notification' => [
                         'title' => $this->notificationData['title'],
-                        'body' => $this->notificationData['body'] ?? '',
+                        'body'  => $this->notificationData['body'] ?? '',
                     ],
                     'data' => [
-                        'type' => $this->notificationData['type'],
-                        'sender' => $this->notificationData['sender'] ?? '',
+                        'type'    => $this->notificationData['type'],
+                        'sender'  => $this->notificationData['sender'] ?? '',
                         'payload' => json_encode($this->notificationData['data'] ?? [])
                     ]
                 ]
@@ -72,28 +72,58 @@ class SendAdminNotificationJob implements ShouldQueue
             ]);
 
             // رفع إصدار الكاش لكي تظهر النوتيفيكيشن الجديدة فورا للأدمن
-            //Cache::increment('admin_notifications_version');
+            // Cache::increment('admin_notifications_version');
         } else {
             // رمي استثناء لكي يعيد الـ Job المحاولة (Tries)
             throw new \Exception('Firebase FCM Error: ' . $response->body());
         }
     }
 
-    // دالة مساعدة لاستخراج التوكن من ملف الـ JSON الخاص بـ Firebase
+    /**
+     * دالة مساعدة لاستخراج التوكن من ملف الـ JSON الخاص بـ Firebase
+     */
     private function getFirebaseAccessToken(string $credentialsPath): string
     {
-        // كاش لمدة 55 دقيقة (3300 ثانية) لأن توكن جوجل ينتهي بعد 60 دقيقة
         return Cache::remember('firebase_fcm_access_token', 3300, function () use ($credentialsPath) {
             $client = new \Google\Client();
             $client->setAuthConfig($credentialsPath);
-
-            // تحديد الصلاحية المطلوبة للإرسال عبر FCM v1
             $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
 
-            // توليد التوكن
             $token = $client->fetchAccessTokenWithAssertion();
 
             return $token['access_token'];
         });
+    }
+
+    /**
+     * Handle a job failure.
+     */
+    public function failed(\Throwable $e): void
+    {
+        $admin = User::role('admin')->first();
+
+        // 1. الكتابة في ملفات Log النظام
+        Log::error('[SendAdminNotificationJob] Failed to send admin push notification', [
+            'notification_type'  => $this->notificationData['type'] ?? 'N/A',
+            'notification_title' => $this->notificationData['title'] ?? 'N/A',
+            'error'              => $e->getMessage(),
+        ]);
+
+        // 2. التسجيل في جدول activity_log للـ Admin
+        $activity = activity('system_error');
+
+        if ($admin) {
+            $activity->performedOn($admin);
+        }
+
+        $activity->withProperties([
+            'job'               => self::class,
+            'notification_data' => $this->notificationData,
+            'admin_id'          => $admin?->id,
+            'error'             => $e->getMessage(),
+            'trace'             => $e->getTraceAsString(),
+            'failed_at'         => now()->toDateTimeString(),
+        ])
+            ->log("فشل إرسال إشعار Firebase للأدمن بعنوان (" . ($this->notificationData['title'] ?? 'بدون عنوان') . "): {$e->getMessage()}");
     }
 }

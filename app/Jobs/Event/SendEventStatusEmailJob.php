@@ -31,7 +31,7 @@ class SendEventStatusEmailJob implements ShouldQueue
     public function __construct(EventRequest $eventRequest, string $statusType)
     {
         $this->eventRequest = $eventRequest;
-        $this->statusType = $statusType;
+        $this->statusType   = $statusType;
     }
 
     /**
@@ -54,7 +54,7 @@ class SendEventStatusEmailJob implements ShouldQueue
         // 3. تجهيز بيانات الإيميل بناءً على الحالة (Subject & Body)
         $emailDetails = $this->getEmailContentByStatus();
 
-        // جلب إيميل المستلم (تأكدي من مطابقة اسم الحقل في موديل EventRequest لديكِ مثل email أو organizer_email)
+        // جلب إيميل المستلم
         $recipientEmail = $this->eventRequest->organizer_email;
 
         if (!$recipientEmail) {
@@ -87,9 +87,9 @@ class SendEventStatusEmailJob implements ShouldQueue
         $html = '';
 
         // تجهيز التواريخ والمبالغ بشكل منسق في حال كانت الحالة 'approved'
-        $totalPrice = number_format($this->eventRequest->total_price, 2);
-        $deposit = number_format($this->eventRequest->required_deposit, 2);
-        $dueDate = $this->eventRequest->payment_due_date ? Carbon::parse($this->eventRequest->payment_due_date)->format('Y-m-d H:i') : 'N/A';
+        $totalPrice = number_format($this->eventRequest->total_price ?? 0, 2);
+        $deposit    = number_format($this->eventRequest->required_deposit ?? 0, 2);
+        $dueDate    = $this->eventRequest->payment_due_date ? Carbon::parse($this->eventRequest->payment_due_date)->format('Y-m-d H:i') : 'N/A';
 
         switch ($this->statusType) {
             case 'approved':
@@ -154,10 +154,25 @@ class SendEventStatusEmailJob implements ShouldQueue
      */
     public function failed(\Throwable $e): void
     {
+        // 1. الكتابة في ملفات Log النظام
         Log::error('[Event Mail] Job processing failed completely', [
             'request_id'  => $this->eventRequest->id,
             'status_type' => $this->statusType,
             'error'       => $e->getMessage(),
         ]);
+
+        // 2. التسجيل في جدول activity_log للـ Admin
+        activity('system_error')
+            ->performedOn($this->eventRequest)
+            ->withProperties([
+                'job'         => self::class,
+                'request_id'  => $this->eventRequest->id,
+                'status_type' => $this->statusType,
+                'recipient'   => $this->eventRequest->organizer_email ?? 'N/A',
+                'error'       => $e->getMessage(),
+                'trace'       => $e->getTraceAsString(),
+                'failed_at'   => now()->toDateTimeString(),
+            ])
+            ->log("فشل إرسال البريد الإلكتروني الخاص بطلب الفعالية رقم (#{$this->eventRequest->id}) - الحالة ({$this->statusType}): {$e->getMessage()}");
     }
 }

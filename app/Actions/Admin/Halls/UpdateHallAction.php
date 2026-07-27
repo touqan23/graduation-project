@@ -2,32 +2,42 @@
 
 namespace App\Actions\Admin\Halls;
 
-use App\Actions\Admin\RequestsScreen\General\TranslateTextAction;
-use App\Http\Resources\HallResource;
+use App\Actions\General\BaseAction;
+use App\Actions\General\TranslateTextAction;
 use App\Models\Hall;
-use Illuminate\Notifications\Action;
 use Illuminate\Support\Facades\Cache;
 
-class UpdateHallAction
+class UpdateHallAction extends BaseAction
 {
-    protected $translator;
-    public function __construct(TranslateTextAction $translator)
+    public function __construct(
+        protected TranslateTextAction $translator
+    ) {}
+
+    public function execute(array $data): Hall
     {
-        $this->translator = $translator;
-    }
-    public function execute(array $data)
-    {
-        $hall = Hall::findOrFail($data['id']);
+        return $this->executeAction(
+            function () use ($data) {
+                $hall = Hall::findOrFail($data['id']);
 
-        if (isset($data['name'])) {
-            $data['name'] = $this->translator->execute($data['name']);
-        }
-        $hall->update($data);
+                if (isset($data['name'])) {
+                    $data['name'] = $this->translator->execute($data['name']);
+                }
 
-        Cache::forget("admin:halls");
-        Cache::forget("admin:hall:{$data['id']}");
+                $hall->update($data);
 
-        //return $hall;
-        return HallResource::make($hall);
+                Cache::forget("admin:halls");
+                Cache::forget("admin:hall:{$data['id']}");
+
+                return $hall;
+            },
+            [
+                'ar' => "تم تحديث بيانات القاعة رقم (#{$data['id']}) بنجاح",
+                'en' => "Hall (#{$data['id']}) updated successfully"
+            ],
+            [
+                'hall_id' => $data['id']
+            ],
+            true
+        );
     }
 }

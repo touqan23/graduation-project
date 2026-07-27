@@ -9,7 +9,10 @@ use App\Actions\ContentManagement\UpdateTransportSettingsAction;
 use App\Actions\ContentManagement\SaveTransportAction;
 use App\Actions\ContentManagement\DeleteTransportAction;
 use App\Actions\ContentManagement\UpdateCompanyPagesAction;
+use App\Actions\Visitor\GetProfileAction;
 use App\Actions\Visitor\GetTransportationAction;
+use App\Actions\Visitor\GetWelcomePageAction;
+use App\Models\ExhibitionProfile;
 use App\Models\Transportation;
 use App\Http\Requests\Contentmanagement\UpdateExhibitionProfileRequest;
 use App\Http\Requests\Contentmanagement\UpdateVisitorAppContentRequest;
@@ -70,14 +73,12 @@ class ContentManagementController extends Controller
     ): JsonResponse {
         $validated = $request->validated();
 
-        // 1. تحديث الإعدادات العامة للمواصلات
         $updateSettingsAction->execute(array_filter([
             'transport_interval_minutes' => $validated['transport_interval_minutes'] ?? null,
             'transport_start_time'       => $validated['transport_start_time'] ?? null,
             'transport_end_time'         => $validated['transport_end_time'] ?? null,
         ], fn($value) => !is_null($value)));
 
-        // 2. تجهيز بيانات خط المواصلات
         $transportData = array_filter([
             'name'            => $validated['name'] ?? null,
             'google_maps_url' => $validated['google_maps_url'] ?? null,
@@ -87,11 +88,9 @@ class ContentManagementController extends Controller
             $transportData['image'] = $request->file('image');
         }
 
-        // 3. حفظ/تحديث خط المواصلات
         $transportResult = $saveTransportAction->execute($transportData, $transport);
 
-        // 4. جلب سجل بروفايل المعرض من الداتابيز مباشرة لضمان أحدث وأدق القيم المخزنة
-        $profile = \App\Models\ExhibitionProfile::first();
+        $profile = ExhibitionProfile::first();
         $updatedTransport = $transportResult['data'] ?? $transport;
 
         // 5. بناء الرد النهائي المكتمل بقيم الداتابيز المضمونة
@@ -157,4 +156,17 @@ class ContentManagementController extends Controller
         }
     }
 
+    public function getProfile(GetProfileAction $action): JsonResponse
+    {
+        $data = $action->execute();
+        return $this->success($data, 'profile content retrieved.');
+
+    }
+
+    public function welcomePage(GetWelcomePageAction $action): JsonResponse
+    {
+        $data = $action->execute();
+        return $this->success($data, 'Welcome page content retrieved.');
+
+    }
 }

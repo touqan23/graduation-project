@@ -2,43 +2,56 @@
 
 namespace App\Actions\Admin\Halls;
 
+use App\Actions\General\BaseAction;
 use App\Models\Hall;
 use App\Models\Booth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-class DetachSectorFromHallAction
+class DetachSectorFromHallAction extends BaseAction
 {
-    public function execute(int $hallId, int $sectorId): bool
+    public function execute(int $hallId, int $sectorId): Hall
     {
-        // التأكد من أن القطاع مسند فعلاً لهذه القاعة عبر الجدول الوسيط
-        $isAttached = DB::table('hall_sector')
-            ->where('hall_id', $hallId)
-            ->where('sector_id', $sectorId)
-            ->exists();
+        return $this->executeAction(
+            function () use ($hallId, $sectorId) {
+                $isAttached = DB::table('hall_sector')
+                    ->where('hall_id', $hallId)
+                    ->where('sector_id', $sectorId)
+                    ->exists();
 
-        if (!$isAttached) {
-            throw ValidationException::withMessages([
-                'sector_id' => ['This sector is not assigned to this hall.']
-            ]);
-        }
+                if (!$isAttached) {
+                    throw ValidationException::withMessages([
+                        'sector_id' => ['هذا القطاع غير مرتبط بهذه القاعة.']
+                    ]);
+                }
 
-        // التحقق من عدم وجود بوثات (Booths) مرتبطة بهذا القطاع داخل هذه القاعة تحديداً
-        $hasBoothsInThisHall = Booth::where('hall_id', $hallId)
-            ->where('sector_id', $sectorId)
-            ->exists();
+                $hasBoothsInThisHall = Booth::where('hall_id', $hallId)
+                    ->where('sector_id', $sectorId)
+                    ->exists();
 
-        if ($hasBoothsInThisHall) {
-            throw ValidationException::withMessages([
-                'sector_id' => ['This sector cannot be detached as it contains booths within this hall. Please delete or move the booths first.']
-            ]);
-        }
+                if ($hasBoothsInThisHall) {
+                    throw ValidationException::withMessages([
+                        'sector_id' => ['لا يمكن إزالة القطاع لأنه يحتوي على أجنحة (Booths) مرتبطة به داخل هذه القاعة.']
+                    ]);
+                }
 
-        $hall = Hall::findOrFail($hallId);
-        $hall->sectors()->detach($sectorId);
-        Cache::forget("admin:hall:{$hallId}");
+                $hall = Hall::findOrFail($hallId);
+                $hall->sectors()->detach($sectorId);
 
-        return true;
+                Cache::forget("admin:hall:{$hallId}");
+
+                return $hall;
+            },
+            [
+                'ar' => "تم فصل القطاع رقم (#{$sectorId}) عن القاعة رقم (#{$hallId}) بنجاح",
+                'en' => "Sector (#{$sectorId}) detached from hall (#{$hallId}) successfully"
+            ],
+            [
+                'hall_id'   => $hallId,
+                'sector_id' => $sectorId
+            ],
+            true
+        );
     }
 }

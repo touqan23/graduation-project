@@ -9,41 +9,42 @@ use Illuminate\Support\Facades\Log;
 
 abstract class BaseAction
 {
-    /**
-     * تنفيذ الأكشن داخل Transaction + (اختياري) تسجيل Activity
-     */
     protected function executeAction(
         callable $callback,
         string|array $message = '',
         array $properties = [],
-        bool $shouldLog = false //هاد ضفتو شمان حل مشكلة تكرار السطور الي كانت بجدول الاكتيفيتي لوق بحيث انو مو شرط كل مرا بدي ترانساكشن يعني بدي لوق
+        bool $shouldLog = false
     ) {
         return DB::transaction(function () use ($callback, $message, $properties, $shouldLog) {
             try {
                 $result = $callback();
-                //اذا بعتت للتابع راسلة مع ترو يعني انا بدي سجل الحدث باللوق
+
                 if ($shouldLog && !empty($message)) {
                     $subject = $result instanceof Model ? $result : null;
-
-                    $this->recordActivity($message, $subject, $properties);
+                    $this->recordActivity($message, $subject, $properties, 'success');
                 }
 
                 return $result;
 
             } catch (Exception $e) {
+                // تسجيل الخطأ كـ Activity Log موجه للأدمن لمعرفة الأخطاء برمجياً
+                $this->recordErrorActivity($e, $message);
+
                 Log::error("خطأ في تنفيذ الأكشن [" . get_class($this) . "]: " . $e->getMessage());
                 throw $e;
             }
         });
     }
 
-
-    protected function recordActivity(string|array $message, ?Model $subject, array $properties): void
+    protected function recordActivity(string|array $message, ?Model $subject, array $properties, string $status = 'success'): void
     {
         $description = is_array($message) ? $message : [
             'ar' => $message,
-            'en' => $properties['en_message'] ?? $message // نص بديل بالإنجليزي إذا وجد
+            'en' => $properties['en_message'] ?? $message
         ];
+
+        $properties['status'] = $status;
+        $properties['action_class'] = static::class;
 
         $activity = activity()
             ->useLog('actions')
@@ -55,12 +56,32 @@ abstract class BaseAction
         }
 
         $activity->withProperties($properties)
-            ->log(json_encode($description));
+            ->log(is_array($description) ? json_encode($description) : $description);
     }
 
     /**
-     * تخمين نوع الحدث
+     * تسجيل الأخطاء والـ Exceptions تلقائياً للأدمن
      */
+    protected function recordErrorActivity(Exception $e, string|array $message): void
+    {
+        activity()
+            ->useLog('system_errors')
+            ->event('failed')
+            ->causedBy(auth()->user())
+            ->withProperties([
+                'status'        => 'error',
+                'action_class'  => static::class,
+                'error_message' => $e->getMessage(),
+                'file'          => $e->getFile(),
+                'line'          => $e->getLine(),
+                'trace'         => collect($e->getTrace())->take(3)->toArray() // أول 3 أسطر فقط لتجنب الضخامة
+            ])
+            ->log(json_encode([
+                'ar' => 'فشل في تنفيذ العملية: ' . (is_string($message) ? $message : ($message['ar'] ?? '')),
+                'en' => 'Operation failed: ' . (is_string($message) ? $message : ($message['en'] ?? ''))
+            ]));
+    }
+
     private function guessEventType(): string
     {
         $className = strtolower(class_basename($this));

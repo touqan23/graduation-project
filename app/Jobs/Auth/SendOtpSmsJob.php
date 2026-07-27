@@ -1,6 +1,5 @@
 <?php
 
-// app/Jobs/Auth/SendOtpSmsJob.php
 namespace App\Jobs\Auth;
 
 use App\Services\SmsService;
@@ -39,10 +38,21 @@ class SendOtpSmsJob implements ShouldQueue
 
     public function failed(\Throwable $e): void
     {
+        // 1. الكتابة في ملفات Log النظام
         Log::error('[OTP] SMS job failed', [
             'phone' => $this->phone,
             'error' => $e->getMessage(),
         ]);
 
+        // 2. التسجيل في جدول activity_log للأدمن
+        activity('system_error')
+            ->withProperties([
+                'job'       => self::class,
+                'phone'     => $this->phone,
+                'error'     => $e->getMessage(),
+                'trace'     => $e->getTraceAsString(),
+                'failed_at' => now()->toDateTimeString(),
+            ])
+            ->log("فشل إرسال الرسالة النصية OTP للرقم ({$this->phone}): {$e->getMessage()}");
     }
 }

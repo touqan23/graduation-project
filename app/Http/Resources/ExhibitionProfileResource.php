@@ -21,7 +21,7 @@ class ExhibitionProfileResource extends JsonResource
             'bio'     => $this->bio,
             'dates' => [
                 'start' => $this->start_date ? Carbon::parse($this->start_date)->format('d-m-Y') : null,
-                'end'   => $this->end_date ? Carbon::parse($this->start_date)->format('d-m-Y') : null,
+                'end'   => $this->end_date ? Carbon::parse($this->end_date)->format('d-m-Y') : null,
             ],
             'working_hours' => [
                 'open'  => $this->open_time? Carbon::parse($this->open_time)->format('g A') : null,
@@ -30,6 +30,8 @@ class ExhibitionProfileResource extends JsonResource
             'contact' => [
                 'email' => $this->contact_email,
                 'phone' => $this->contact_phone,
+                'emergency_phone'=>$this->emergency_phone
+
             ],
             'social' => [
                 'facebook'  => $this->facebook_url,

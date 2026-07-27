@@ -2,24 +2,22 @@
 
 namespace App\Actions\Admin\RequestsScreen;
 
-use App\Http\Resources\AdminCompanyRequestDetailResource;
+use App\Actions\General\BaseAction;
 use App\Models\CompanyRequest;
 use Illuminate\Validation\ValidationException;
 
-class VerifyCompanyAmendmentAction
+class VerifyCompanyAmendmentAction extends BaseAction
 {
-    public function execute(int $requestId)
+    public function execute(int $requestId): CompanyRequest
     {
-        // نجلب الطلب مع علاقة الملفات
         $companyRequest = CompanyRequest::with('documents')->findOrFail($requestId);
 
-        // حماية إضافية: لا نسمح برؤية البيانات إذا لم يكن الطلب بحاجة لتعديل
         if ($companyRequest->request_status !== 'action_required') {
             throw ValidationException::withMessages([
-                'status' => 'This request is not open for amendments.',
+                'status' => ['هذا الطلب غير مفتوح للتعديلات حالياً.'],
             ]);
         }
 
-        return AdminCompanyRequestDetailResource::make($companyRequest)->resolve();
+        return $companyRequest;
     }
 }

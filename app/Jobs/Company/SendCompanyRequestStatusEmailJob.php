@@ -19,47 +19,35 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    //public $afterCommit = true;
     public int $tries   = 3;
-    public int $timeout = 45; // زيادة بسيطة للوقت لضمان معالجة قوالب الـ HTML المرتبطة ببيانات مالية
+    public int $timeout = 45;
 
     public CompanyRequest $companyRequest;
     public string $statusType;
     public ?string $adminNotes;
     public ?string $amendmentUrl;
 
-    /**
-     * Create a new job instance.
-     */
     public function __construct(CompanyRequest $companyRequest, string $statusType, ?string $adminNotes = null, ?string $amendmentUrl = null)
     {
         $this->companyRequest = $companyRequest;
-        $this->statusType = $statusType;
-        $this->adminNotes = $adminNotes;
-        $this->amendmentUrl = $amendmentUrl;
+        $this->statusType     = $statusType;
+        $this->adminNotes     = $adminNotes;
+        $this->amendmentUrl   = $amendmentUrl;
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(): void
     {
-        // 1. جلب بريد المعرض من الكاش للأداء العالي
         $exhibitionEmail = Cache::rememberForever('exhibition_contact_email', function () {
             return ExhibitionProfile::value('contact_email') ?? config('mail.from.address');
         });
         $exhibitionName = 'DIEMS Helper';
 
-        // 2. ضبط إعدادات المرسل بشكل دايناميكي
         config([
             'mail.from.address' => $exhibitionEmail,
             'mail.from.name'    => $exhibitionName
         ]);
 
-        // 3. تجهيز بيانات الإيميل بناءً على الحالة (Subject & Body)
         $emailDetails = $this->getEmailContentByStatus();
-
-        // جلب إيميل المستلم (تأكدي من مطابقة اسم الحقل في موديل EventRequest لديكِ مثل email أو organizer_email)
         $recipientEmail = $this->companyRequest->email;
 
         if (!$recipientEmail) {
@@ -67,7 +55,6 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
             return;
         }
 
-        // 4. إرسال الإيميل بقالب HTML مخصص
         Mail::send([], [], function (Message $message) use ($recipientEmail, $emailDetails, $exhibitionEmail, $exhibitionName) {
             $message
                 ->to($recipientEmail)
@@ -83,9 +70,6 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
         ]);
     }
 
-    /**
-     * بناء محتوى وعنوان الإيميل بناءً على الحالة
-     */
     private function getEmailContentByStatus(): array
     {
         $subject = '';
@@ -93,10 +77,9 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
 
         $companyName = $this->companyRequest->getTranslation('company_name', 'en', false) ?? null;
 
-        // تجهيز التواريخ والمبالغ بشكل منسق في حال كانت الحالة 'approved'
-        $totalPrice = number_format($this->companyRequest->total_price, 2);
-        $deposit = number_format($this->companyRequest->required_deposit, 2);
-        $dueDate = $this->companyRequest->payment_due_date ? Carbon::parse($this->companyRequest->payment_due_date)->format('Y-m-d H:i') : 'N/A';
+        $totalPrice = number_format($this->companyRequest->total_price ?? 0, 2);
+        $deposit    = number_format($this->companyRequest->required_deposit ?? 0, 2);
+        $dueDate    = $this->companyRequest->payment_due_date ? Carbon::parse($this->companyRequest->payment_due_date)->format('Y-m-d H:i') : 'N/A';
 
         switch ($this->statusType) {
             case 'approved':
@@ -176,9 +159,6 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
         ];
     }
 
-    /**
-     * Handle a job failure.
-     */
     public function failed(\Throwable $e): void
     {
         Log::error('[Company Mail] Job processing failed completely', [
@@ -186,5 +166,18 @@ class SendCompanyRequestStatusEmailJob implements ShouldQueue
             'status_type' => $this->statusType,
             'error'       => $e->getMessage(),
         ]);
+
+        activity('system_error')
+            ->performedOn($this->companyRequest)
+            ->withProperties([
+                'job'         => self::class,
+                'request_id'  => $this->companyRequest->id,
+                'status_type' => $this->statusType,
+                'recipient'   => $this->companyRequest->email ?? 'N/A',
+                'error'       => $e->getMessage(),
+                'trace'       => $e->getTraceAsString(),
+                'failed_at'   => now()->toDateTimeString(),
+            ])
+            ->log("فشل إرسال البريد الإلكتروني الخاص بحالة طلب الشركة (#{$this->companyRequest->id}) - الحالة ({$this->statusType}): {$e->getMessage()}");
     }
 }

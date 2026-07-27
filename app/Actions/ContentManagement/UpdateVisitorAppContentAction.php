@@ -49,7 +49,9 @@ class UpdateVisitorAppContentAction extends BaseAction
                 'ar' => 'تم تحديث محتوى تطبيق الزائر بنجاح',
                 'en' => 'Visitor app content updated successfully'
             ],
-            [],
+            [
+                'updated_fields' => array_keys($data)
+            ],
             true
         );
     }

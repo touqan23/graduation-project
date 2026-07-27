@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Admin\ActivityLogs\GetActivityLogDetailsAction;
+use App\Actions\Admin\ActivityLogs\GetActivityLogsAction;
+use App\Actions\Admin\BackupDatabaseAction;
 use App\Actions\Admin\Events\ApproveEventRequestAction;
 use App\Actions\Admin\Events\CreateEventSlotAction;
 use App\Actions\Admin\Events\GetSlotsTimelineAction;
@@ -39,6 +42,7 @@ use App\Http\Requests\Admin\AddHallRequest;
 use App\Http\Requests\Admin\AddSlotRequest;
 use App\Http\Requests\Admin\OrderRequest;
 use App\Http\Requests\Admin\UpdateHallRequest;
+use App\Http\Resources\ActivityLogResource;
 use App\Http\Resources\SectorResource;
 use App\Models\Company;
 use App\Models\CompanyRequest;
@@ -326,4 +330,55 @@ class AdminController extends Controller
         return $this->success($statistics, 'Dashboard statistics fetched successfully');
     }
 
+    ///////////////////////////////////activity log
+    public function getActivityLogs(Request $request, GetActivityLogsAction $action): JsonResponse
+    {
+        $activities = $action->execute($request);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم جلب سجل النشاطات بنجاح',
+            'data'    => ActivityLogResource::collection($activities)
+        ]);
+    }
+
+    /**
+     * عرض تفاصيل سجل نشاط محدد
+     */
+    public function showActivityLog($id, GetActivityLogDetailsAction $action): JsonResponse
+    {
+        $activity = $action->execute($id);
+
+        if (!$activity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'السجل غير موجود',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data'    => new ActivityLogResource($activity)
+        ]);
+    }
+
+    ///////////////////////////////buckup
+    public function backup(BackupDatabaseAction $action): JsonResponse
+    {
+        try {
+            $s3Path = $action->execute();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Database backup created and uploaded to S3 successfully.',
+                's3_path' => $s3Path,
+            ], 200);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to backup database. Please check system logs.',
+            ], 500);
+        }
+    }
 }

@@ -34,16 +34,15 @@ class SendOtpEmailJob implements ShouldQueue
         });
         $exhibitionName = 'DIEMS Helper';
 
-        // 2. ضبط الإعدادات بشكل دايناميكي قبل الإرسال
         config([
             'mail.from.address' => $exhibitionEmail,
             'mail.from.name'    => $exhibitionName
         ]);
 
-        Mail::send([], [], function (Message $message) use ($exhibitionEmail,$exhibitionName) {
+        Mail::send([], [], function (Message $message) use ($exhibitionEmail, $exhibitionName) {
             $message
                 ->to($this->email)
-                ->from($exhibitionEmail,$exhibitionName)
+                ->from($exhibitionEmail, $exhibitionName)
                 ->subject('Your DIEMS Password Reset Code')
                 ->html(
                     "<p>Hello {$this->name},</p>" .
@@ -60,9 +59,21 @@ class SendOtpEmailJob implements ShouldQueue
 
     public function failed(\Throwable $e): void
     {
+        // 1. الكتابة في ملفات Log النظام
         Log::error('[OTP] Email job failed', [
             'email' => $this->email,
             'error' => $e->getMessage(),
         ]);
+
+        // 2. التسجيل في جدول activity_log للأدمن
+        activity('system_error')
+            ->withProperties([
+                'job'         => self::class,
+                'email'       => $this->email,
+                'error'       => $e->getMessage(),
+                'trace'       => $e->getTraceAsString(),
+                'failed_at'   => now()->toDateTimeString(),
+            ])
+            ->log("فشل إرسال رمز OTP عبر البريد الإلكتروني للعنوان ({$this->email}): {$e->getMessage()}");
     }
 }
